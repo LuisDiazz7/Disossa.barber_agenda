@@ -24,7 +24,8 @@
   const otroMes = (iso, n) => { const d = aFecha(inicioMes(iso)); d.setUTCMonth(d.getUTCMonth() + n); return aIso(d); };
   const texto = (iso, op) => new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC', ...op }).format(aFecha(iso)).replace(',', '');
   const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-  const diaLargo = (iso) => mayus(texto(iso, { weekday: 'long', day: 'numeric', month: 'long' }));
+  const otroAnio = (iso) => iso.slice(0, 4) === hoy().slice(0, 4) ? {} : { year: 'numeric' };
+  const diaLargo = (iso) => mayus(texto(iso, { weekday: 'long', day: 'numeric', month: 'long', ...otroAnio(iso) }));
   const hhmm = (h) => `${String(h).padStart(2, '0')}:00`;
   const tramo = (h) => {
     const fin = h * 60 + DURACION;

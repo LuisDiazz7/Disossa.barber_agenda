@@ -1,5 +1,5 @@
 // Todo lo que puedes cambiar sin tocar el resto de la página.
-window.DISOSSA = {
+globalThis.DISOSSA = {
   precio: 8000,
   duracionMinutos: 50,
 
@@ -18,19 +18,17 @@ window.DISOSSA = {
 
   zonaHoraria: 'America/Santiago',
 
-  // Horas de inicio para cada día: el corte de las 21 termina a las 21:50. 0 = domingo, 1 = lunes ... 6 = sábado.
+  // Horas de inicio para cada día: el corte de las 22 termina a las 22:50. 0 = domingo, 1 = lunes ... 6 = sábado.
   // Deja la lista vacía para los días en que no trabajas.
   horario: {
     0: [],
-    1: [15, 16, 17, 18, 19, 20, 21],
-    2: [15, 16, 17, 18, 19, 20, 21],
-    3: [15, 16, 17, 18, 19, 20, 21],
-    4: [15, 16, 17, 18, 19, 20, 21],
-    5: [15, 16, 17, 18, 19, 20, 21],
+    1: [15, 16, 17, 18, 19, 20, 21, 22],
+    2: [15, 16, 17, 18, 19, 20, 21, 22],
+    3: [15, 16, 17, 18, 19, 20, 21, 22],
+    4: [15, 16, 17, 18, 19, 20, 21, 22],
+    5: [15, 16, 17, 18, 19, 20, 21, 22],
     6: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   },
 
-  // Con cuántos días de anticipación se puede agendar. Supabase acepta hasta 60.
-  diasVisibles: 60,
   horasDeAnticipacion: 2
 };

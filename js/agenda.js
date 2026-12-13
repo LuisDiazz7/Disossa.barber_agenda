@@ -18,7 +18,8 @@
   const aFecha = (iso) => new Date(`${iso}T12:00:00Z`);
   const sumar = (iso, n) => { const d = aFecha(iso); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const texto = (iso, op) => new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC', ...op }).format(aFecha(iso));
-  const diaLargo = (iso) => texto(iso, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  const otroAnio = (iso) => iso.slice(0, 4) === ahora().fecha.slice(0, 4) ? {} : { year: 'numeric' };
+  const diaLargo = (iso) => texto(iso, { weekday: 'long', day: 'numeric', month: 'long', ...otroAnio(iso) }).replace(',', '');
   const hhmm = (h) => `${String(h).padStart(2, '0')}:00`;
   const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -32,7 +33,7 @@
   const todas = [...new Set(Object.values(cfg.horario).flat())].sort((a, b) => a - b);
   const svg = $('puntas');
   const NS = 'http://www.w3.org/2000/svg';
-  const puntas = {};
+  const puntas = [];
   (function dibujar() {
     for (let i = 0; i < 12; i++) {
       const a = (i * 30 - 90) * Math.PI / 180;
@@ -43,11 +44,12 @@
       p.setAttribute('d', `M${pt(98, -0.3)} L${pt(118, -0.24)} Q${pt(132, -0.06)} ${pt(largo, 0.03)} Q${pt(134, 0.1)} ${pt(118, 0.24)} L${pt(98, 0.3)} Z`);
       p.setAttribute('class', 'punta');
       p.style.setProperty('--n', i);
-      const h = todas.find((x) => x % 12 === i);
-      if (h !== undefined) {
-        puntas[h] = p;
-        p.addEventListener('click', () => { if (p.classList.contains('libre')) elegirHora(h); });
-      }
+      puntas.push(p);
+      // La misma punta es las 10 o las 22, según el día.
+      p.addEventListener('click', () => {
+        const h = horasLibres(estado.fecha, estado.ocupadas).find((x) => x % 12 === i);
+        if (h !== undefined) elegirHora(h);
+      });
       svg.append(p);
     }
     const c = document.createElementNS(NS, 'circle');
@@ -69,7 +71,7 @@
   }
 
   const mesDe = (iso) => iso.slice(0, 7);
-  const ultimoDia = () => sumar(ahora().fecha, cfg.diasVisibles - 1);
+  const ultimoDia = () => `${Number(ahora().fecha.slice(0, 4)) + 1}-12-31`; // todo el próximo año; Supabase usa el mismo límite
   const otroMes = (mes, n) => { const d = aFecha(`${mes}-01`); d.setUTCMonth(d.getUTCMonth() + n); return mesDe(d.toISOString()); };
 
   function pintarMes() {
@@ -91,7 +93,7 @@
   function iniciarDias() {
     const hoy = ahora().fecha;
     let primero = null;
-    for (let n = 0; n < cfg.diasVisibles && !primero; n++) {
+    for (let n = 0; n < 60 && !primero; n++) {
       const f = sumar(hoy, n);
       if (horasLibres(f, []).length) primero = f;
     }
@@ -134,9 +136,9 @@
   }
 
   function pintarEsfera(libres = horasLibres(estado.fecha, estado.ocupadas)) {
-    Object.entries(puntas).forEach(([h, p]) => {
-      p.classList.toggle('libre', libres.includes(Number(h)));
-      p.classList.toggle('elegida', Number(h) === estado.hora);
+    puntas.forEach((p, i) => {
+      p.classList.toggle('libre', libres.some((h) => h % 12 === i));
+      p.classList.toggle('elegida', estado.hora !== null && estado.hora % 12 === i);
     });
     const hay = estado.hora !== null;
     $('esfera-hora').textContent = hay ? hhmm(estado.hora) : 'Elige';
@@ -217,41 +219,25 @@
   });
 
   /* ---------- calendario del cliente ---------- */
-  // Hora de Chile a UTC, para que la cita quede bien aunque el celular esté en otra zona.
-  function aUtc(fecha, hora) {
-    const buscada = Date.parse(`${fecha}T${hhmm(hora)}:00Z`);
-    const p = {};
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone: cfg.zonaHoraria, year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-    }).formatToParts(new Date(buscada)).forEach((x) => { p[x.type] = x.value; });
-    return new Date(2 * buscada - Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`));
-  }
-  const sello = (d) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(navigator.userAgent);
+  const dentroDeApp = /Instagram|FBAN|FBAV|TikTok|musical_ly/i.test(navigator.userAgent);
 
-  let archivo = null;
   function prepararCalendario(r, guardada) {
-    const a = $('listo-calendario'), g = $('listo-google');
+    const a = $('listo-calendario'), g = $('listo-google'), n = $('listo-nota');
     a.hidden = g.hidden = !guardada;
+    n.hidden = !guardada || !(apple || android);
     if (!guardada) return;
-    const inicio = aUtc(r.fecha, r.hora);
-    const desde = sello(inicio), hasta = sello(new Date(inicio.getTime() + cfg.duracionMinutos * 60000));
-    const titulo = 'Corte de pelo con Disossa';
-    const ics = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Disossa//Agenda//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-      'BEGIN:VEVENT', `UID:${r.fecha}-${r.hora}@disossa`, `DTSTAMP:${sello(new Date())}`,
-      `DTSTART:${desde}`, `DTEND:${hasta}`, `SUMMARY:${titulo}`,
-      'DESCRIPTION:Corte a domicilio. Ten lista una silla y un enchufe cerca.',
-      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${titulo}`, 'TRIGGER:-PT1H', 'END:VALARM',
-      'END:VEVENT', 'END:VCALENDAR', ''
-    ].join('\r\n');
-    if (archivo) URL.revokeObjectURL(archivo);
-    archivo = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
-    a.href = archivo;
-    // El iPhone muestra la cita al abrir el archivo; los demás lo descargan y lo abren con su calendario.
-    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (apple) a.removeAttribute('download'); else a.download = 'corte-disossa.ics';
-    g.href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(titulo)}&dates=${desde}/${hasta}`;
+    const cita = window.DisossaCita(r.fecha, r.hora);
+    g.href = cita.google;
+    // Publicada usa un enlace real, que el celular sabe abrir. En el computador local no existe /api.
+    a.href = location.protocol === 'https:' ? `/api/cita?fecha=${r.fecha}&hora=${r.hora}`
+      : URL.createObjectURL(new Blob([cita.ics], { type: 'text/calendar;charset=utf-8' }));
+    n.textContent = dentroDeApp ? 'Si el botón no abre tu calendario, usa Google Calendar o abre esta página en tu navegador.'
+      : apple ? 'Se abrirá la cita en tu iPhone. Toca Agregar para guardarla.'
+      : 'Abre el archivo que se descarga y toca Guardar para dejar la cita en tu calendario.';
+    // En el celular se abre sola. Dentro de Instagram y similares no: podría cerrar esta página.
+    if ((apple || android) && !dentroDeApp) setTimeout(() => a.click(), 900);
   }
 
   function mostrarListo(r, respuesta) {
