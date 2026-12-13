@@ -18,15 +18,15 @@ window.DISOSSA = {
 
   zonaHoraria: 'America/Santiago',
 
-  // Horas de inicio para cada día. 0 = domingo, 1 = lunes ... 6 = sábado.
+  // Horas de inicio para cada día: el corte de las 21 termina a las 21:50. 0 = domingo, 1 = lunes ... 6 = sábado.
   // Deja la lista vacía para los días en que no trabajas.
   horario: {
     0: [],
-    1: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-    2: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-    3: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-    4: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-    5: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+    1: [15, 16, 17, 18, 19, 20, 21],
+    2: [15, 16, 17, 18, 19, 20, 21],
+    3: [15, 16, 17, 18, 19, 20, 21],
+    4: [15, 16, 17, 18, 19, 20, 21],
+    5: [15, 16, 17, 18, 19, 20, 21],
     6: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   },
 

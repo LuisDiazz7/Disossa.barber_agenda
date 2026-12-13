@@ -124,7 +124,7 @@
     const libres = horasLibres(estado.fecha, estado.ocupadas);
     $('horas-dia').textContent = mayus(diaLargo(estado.fecha));
     const caja = $('horas');
-    caja.replaceChildren(...todas.map((h) => {
+    caja.replaceChildren(...(cfg.horario[aFecha(estado.fecha).getUTCDay()] || []).map((h) => {
       const o = opcion('hora', h, hhmm(h), hhmm(h), !libres.includes(h));
       if (h === estado.hora) o.firstChild.checked = true;
       return o;
