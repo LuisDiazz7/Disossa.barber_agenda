@@ -30,6 +30,7 @@ window.DISOSSA = {
     6: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   },
 
-  diasVisibles: 14,
+  // Con cuántos días de anticipación se puede agendar. Supabase acepta hasta 60.
+  diasVisibles: 60,
   horasDeAnticipacion: 2
 };

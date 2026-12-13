@@ -43,10 +43,17 @@
       <form class="pieza reserva" id="reserva" novalidate>
         <fieldset>
           <legend>¿Qué día?</legend>
+          <div class="calendario-cabeza">
+            <button type="button" id="mes-antes" aria-label="Mes anterior">‹</button>
+            <p id="mes-titulo" aria-live="polite"></p>
+            <button type="button" id="mes-despues" aria-label="Mes siguiente">›</button>
+          </div>
+          <div class="calendario-semana" aria-hidden="true"><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span></div>
           <div class="dias" id="dias"></div>
         </fieldset>
         <fieldset>
           <legend>¿A qué hora?</legend>
+          <p class="horas-dia" id="horas-dia" aria-live="polite"></p>
           <div class="horas" id="horas"></div>
           <p class="error" id="error-hora" hidden></p>
         </fieldset>

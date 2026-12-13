@@ -3,7 +3,7 @@
   const datos = window.DisossaDatos;
   const $ = (id) => document.getElementById(id);
   const form = $('reserva');
-  const estado = { fecha: null, hora: null, ocupadas: [], consulta: 0 };
+  const estado = { fecha: null, mes: null, hora: null, ocupadas: [], consulta: 0 };
 
   /* ---------- fechas, siempre en la hora local del barbero ---------- */
   function ahora() {
@@ -68,19 +68,37 @@
     return d;
   }
 
-  function pintarDias() {
-    const hoy = ahora().fecha;
-    const caja = $('dias');
-    caja.replaceChildren();
-    let primero = null;
-    for (let n = 0; n < cfg.diasVisibles; n++) {
-      const f = sumar(hoy, n);
-      const abierto = horasLibres(f, []).length > 0;
-      if (abierto && !primero) primero = f;
-      const corto = n === 0 ? 'Hoy' : mayus(texto(f, { weekday: 'short' }).replace('.', ''));
-      caja.append(opcion('dia', f, `<small>${corto}</small><b>${aFecha(f).getUTCDate()}</b>`, diaLargo(f), !abierto));
+  const mesDe = (iso) => iso.slice(0, 7);
+  const ultimoDia = () => sumar(ahora().fecha, cfg.diasVisibles - 1);
+  const otroMes = (mes, n) => { const d = aFecha(`${mes}-01`); d.setUTCMonth(d.getUTCMonth() + n); return mesDe(d.toISOString()); };
+
+  function pintarMes() {
+    const hoy = ahora().fecha, fin = ultimoDia();
+    $('mes-titulo').textContent = mayus(texto(`${estado.mes}-01`, { month: 'long', year: 'numeric' }));
+    $('mes-antes').disabled = estado.mes <= mesDe(hoy);
+    $('mes-despues').disabled = estado.mes >= mesDe(fin);
+    const dias = [];
+    for (let f = `${estado.mes}-01`; mesDe(f) === estado.mes; f = sumar(f, 1)) {
+      const abierto = f >= hoy && f <= fin && horasLibres(f, []).length > 0;
+      const o = opcion('dia', f, `<b>${aFecha(f).getUTCDate()}</b>`, diaLargo(f) + (f === hoy ? ', hoy' : ''), !abierto);
+      if (f === estado.fecha) o.firstChild.checked = true;
+      dias.push(o);
     }
-    if (primero) { $(`dia-${primero}`).checked = true; elegirDia(primero); }
+    dias[0].style.gridColumnStart = (aFecha(`${estado.mes}-01`).getUTCDay() + 6) % 7 + 1; // la semana parte el lunes
+    $('dias').replaceChildren(...dias);
+  }
+
+  function iniciarDias() {
+    const hoy = ahora().fecha;
+    let primero = null;
+    for (let n = 0; n < cfg.diasVisibles && !primero; n++) {
+      const f = sumar(hoy, n);
+      if (horasLibres(f, []).length) primero = f;
+    }
+    estado.fecha = primero;
+    estado.mes = mesDe(primero || hoy);
+    pintarMes();
+    if (primero) elegirDia(primero);
   }
 
   async function elegirDia(fecha) {
@@ -104,6 +122,7 @@
 
   function pintarHoras() {
     const libres = horasLibres(estado.fecha, estado.ocupadas);
+    $('horas-dia').textContent = mayus(diaLargo(estado.fecha));
     const caja = $('horas');
     caja.replaceChildren(...todas.map((h) => {
       const o = opcion('hora', h, hhmm(h), hhmm(h), !libres.includes(h));
@@ -133,6 +152,8 @@
     pintarEsfera();
   }
 
+  $('mes-antes').addEventListener('click', () => { estado.mes = otroMes(estado.mes, -1); pintarMes(); });
+  $('mes-despues').addEventListener('click', () => { estado.mes = otroMes(estado.mes, 1); pintarMes(); });
   // 'click' y no 'change': así tocar el mismo día otra vez vuelve a consultar.
   $('dias').addEventListener('click', (e) => { if (e.target.value) elegirDia(e.target.value); });
   $('horas').addEventListener('change', (e) => elegirHora(Number(e.target.value)));
@@ -165,7 +186,7 @@
     let foco = null;
     // La hora pudo vencer mientras la persona escribía sus datos.
     if (estado.hora !== null && !horasLibres(estado.fecha, estado.ocupadas).includes(estado.hora)) { estado.hora = null; pintarHoras(); }
-    if (estado.hora === null) { error('hora', 'Elige una hora para seguir.'); foco = $('horas').querySelector('input:not(:disabled)') || $('dias').querySelector('input:checked'); }
+    if (estado.hora === null) { error('hora', 'Elige una hora para seguir.'); foco = $('horas').querySelector('input:not(:disabled)') || $('dias').querySelector('input:checked') || $('mes-antes'); }
     Object.keys(reglas).forEach((c) => {
       const m = reglas[c]($(c).value);
       error(c, m);
@@ -267,9 +288,10 @@
 
   $('cambiar').addEventListener('click', () => {
     $('listo').hidden = true; form.hidden = false;
+    estado.mes = mesDe(estado.fecha); pintarMes();
     elegirDia(estado.fecha);
     $('dias').querySelector('input:checked').focus();
   });
 
-  pintarDias();
+  iniciarDias();
 })();

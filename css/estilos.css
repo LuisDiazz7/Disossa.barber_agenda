@@ -150,10 +150,19 @@ legend { padding: 0; }
 
 .reserva { display: grid; gap: 34px; align-content: space-between; padding: clamp(20px, 2.6vw, 40px); }
 .reserva legend { font-size: var(--t-guia); font-weight: 700; letter-spacing: -0.01em; margin-bottom: 14px; }
+.calendario-cabeza { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.calendario-cabeza p { font-weight: 700; }
+.calendario-cabeza button { width: 52px; height: 48px; background: var(--carbon-2); font-size: 1.75rem; line-height: 1; }
+.calendario-cabeza button:disabled { background: transparent; color: #5e5653; cursor: not-allowed; }
+.calendario-cabeza button:active:not(:disabled) { transform: scale(0.96); }
+.calendario-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; color: var(--gris); font-size: var(--t-nota); padding: 6px 0; }
 .dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.dias .opcion label { min-height: 46px; }
+.horas-dia { margin: -8px 0 14px; }
 .horas { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .opcion { position: relative; }
-.opcion input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+/* z-index: al apretar, la etiqueta se encoge y sin esto taparía el control y el toque se perdería */
+.opcion input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
 .opcion label {
   display: grid; place-content: center; text-align: center; min-height: 52px; padding: 8px 2px;
   background: var(--carbon-2); font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.15;
@@ -221,6 +230,7 @@ legend { padding: 0; }
   .hero-accion .boton:hover { background: var(--negro); color: #fff; }
   .barra-nav a:hover, .pie-fila a:hover, .enlace:hover { color: #fff; text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; }
   .opcion input:not(:checked, :disabled):hover + label { background: #453a37; }
+  .calendario-cabeza button:not(:disabled):hover { background: #453a37; }
   .punta.libre:not(.elegida):hover { transform: scale(1.1); }
   .fila figure img, .fila figure video { transition: transform 900ms var(--suave); }
   .fila figure:hover img, .fila figure:hover video { transform: scale(1.04); }
@@ -286,9 +296,7 @@ legend { padding: 0; }
   .panel-cuerpo img, .panel:first-child .panel-cuerpo img { position: static; width: 100%; height: 64vw; }
 
   .reserva { gap: 30px; padding: 22px 16px 16px; }
-  .dias { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 3px 16px; overscroll-behavior-x: contain; }
-  .dias::-webkit-scrollbar { display: none; }
-  .dias .opcion { flex: 0 0 66px; }
+  .dias, .calendario-semana { gap: 4px; }
   .horas { grid-template-columns: repeat(4, 1fr); }
   .datos { grid-template-columns: 1fr; }
   .reserva-cierre { flex-direction: column; align-items: stretch; }
