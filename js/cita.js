@@ -12,16 +12,17 @@ globalThis.DisossaCita = function (fecha, hora) {
   const sello = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
   const desde = sello(inicio), hasta = sello(inicio + cfg.duracionMinutos * 60000);
   const titulo = 'Corte de pelo con Disossa';
+  const detalle = 'Corte a domicilio. Ten lista una silla y un enchufe cerca.';
   const ics = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Disossa//Agenda//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT', `UID:${fecha}-${hora}@disossa`, `DTSTAMP:${sello(Date.now())}`,
     `DTSTART:${desde}`, `DTEND:${hasta}`, `SUMMARY:${titulo}`,
-    'DESCRIPTION:Corte a domicilio. Ten lista una silla y un enchufe cerca.',
+    `DESCRIPTION:${detalle}`,
     'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${titulo}`, 'TRIGGER:-PT1H', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR', ''
   ].join('\r\n');
   return {
     ics,
-    google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(titulo)}&dates=${desde}/${hasta}`
+    google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(titulo)}&dates=${desde}/${hasta}&details=${encodeURIComponent(detalle)}`
   };
 };

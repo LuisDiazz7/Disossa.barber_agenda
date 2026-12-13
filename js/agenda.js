@@ -223,22 +223,55 @@
   const android = /Android/.test(navigator.userAgent);
   const dentroDeApp = /Instagram|FBAN|FBAV|TikTok|musical_ly/i.test(navigator.userAgent);
 
+  // iPhone: se abre su propio calendario con la cita.
+  // Samsung, otros Android y computador: Google Calendar se abre aparte, con la cita lista para guardar.
   function prepararCalendario(r, guardada) {
-    const a = $('listo-calendario'), g = $('listo-google'), n = $('listo-nota');
-    a.hidden = g.hidden = !guardada;
-    n.hidden = !guardada || !(apple || android);
+    const a = $('listo-calendario'), o = $('listo-otro'), n = $('listo-nota');
+    a.hidden = o.hidden = n.hidden = !guardada;
     if (!guardada) return;
     const cita = window.DisossaCita(r.fecha, r.hora);
-    g.href = cita.google;
     // Publicada usa un enlace real, que el celular sabe abrir. En el computador local no existe /api.
-    a.href = location.protocol === 'https:' ? `/api/cita?fecha=${r.fecha}&hora=${r.hora}`
+    const archivo = location.protocol === 'https:' ? `/api/cita?fecha=${r.fecha}&hora=${r.hora}`
       : URL.createObjectURL(new Blob([cita.ics], { type: 'text/calendar;charset=utf-8' }));
-    n.textContent = dentroDeApp ? 'Si el botón no abre tu calendario, usa Google Calendar o abre esta página en tu navegador.'
-      : apple ? 'Se abrirá la cita en tu iPhone. Toca Agregar para guardarla.'
-      : 'Abre el archivo que se descarga y toca Guardar para dejar la cita en tu calendario.';
-    // En el celular se abre sola. Dentro de Instagram y similares no: podría cerrar esta página.
-    if ((apple || android) && !dentroDeApp) setTimeout(() => a.click(), 900);
+    const poner = (e, href, aparte) => {
+      e.href = href;
+      e.target = aparte ? '_blank' : '_self';
+      e.rel = aparte ? 'noopener noreferrer' : '';
+    };
+    const iphone = apple && !dentroDeApp;
+    poner(a, iphone ? archivo : cita.google, !iphone);
+    poner(o, iphone ? cita.google : archivo, iphone);
+    o.textContent = iphone ? 'Usar Google Calendar' : android ? 'Usar el calendario de Samsung' : 'Usar otro calendario';
+    n.textContent = `${iphone ? 'Se abre la cita en tu iPhone: toca Agregar.' : 'Se abre la cita en Google Calendar: toca Guardar.'} Tu comprobante sigue aquí cuando vuelvas.`;
   }
+
+  /* ---------- comprobante ---------- */
+  // Queda guardado en esta pestaña: si la persona sale al calendario y vuelve, no pierde nada.
+  const MEMORIA = 'disossa-comprobante';
+  function recordar(r) {
+    try { sessionStorage.setItem(MEMORIA, JSON.stringify(r)); } catch (e) { /* sin memoria, la página funciona igual */ }
+  }
+  function recordado() {
+    try {
+      const r = JSON.parse(sessionStorage.getItem(MEMORIA));
+      return r && r.fecha >= ahora().fecha ? r : null;
+    } catch (e) { return null; }
+  }
+  // Solo puede haber una reserva por día y hora: con eso basta para identificarla.
+  const codigo = (r) => `${r.fecha.slice(2).replace(/-/g, '')}-${String(r.hora).padStart(2, '0')}`;
+
+  let imagen = null;
+  $('guardar-comprobante').addEventListener('click', async () => {
+    const i = await imagen;
+    if (!i) { $('guardar-comprobante').textContent = 'Saca una captura de pantalla'; return; }
+    const f = new File([i.png], `comprobante-disossa-${i.codigo}.png`, { type: 'image/png' });
+    if ((apple || android) && navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(f); a.download = f.name;
+    a.click();
+  });
 
   function mostrarListo(r, respuesta) {
     const wsp = cfg.whatsapp.replace(/\D/g, '');
@@ -260,24 +293,40 @@
     b.hidden = !wsp;
     if (wsp) b.href = `https://wa.me/${wsp}?text=${encodeURIComponent(`Hola Disossa, soy ${r.nombre}. Quiero un corte a domicilio el ${cuando}. Dirección: ${r.direccion}`)}`;
 
-    $('listo-detalle').replaceChildren(...[
-      ['Día', mayus(diaLargo(r.fecha))], ['Hora', hhmm(r.hora)], ['Nombre', r.nombre],
+    const filas = [
+      ['Día', mayus(diaLargo(r.fecha))], ['Hora', hhmm(r.hora)], ['Duración', `${cfg.duracionMinutos} minutos`], ['Nombre', r.nombre],
       ['Teléfono', r.telefono.replace(/(\d)(\d{4})(\d{4})/, '$1 $2 $3')], ['Correo', r.correo], ['Dirección', r.direccion],
       ['Precio', `$${cfg.precio.toLocaleString('es-CL')}`]
-    ].map(([k, v]) => {
+    ];
+    $('comprobante-titulo').textContent = respuesta.guardada ? 'Comprobante' : 'Tu solicitud';
+    $('comprobante-codigo').textContent = respuesta.guardada ? `Reserva ${codigo(r)}` : 'Todavía sin confirmar';
+    $('listo-detalle').replaceChildren(...filas.map(([k, v]) => {
       const d = document.createElement('div'), t = document.createElement('dt'), x = document.createElement('dd');
       t.textContent = k; x.textContent = v; d.append(t, x); return d;
     }));
+    $('guardar-comprobante').hidden = !respuesta.guardada;
+    if (respuesta.guardada) {
+      recordar(r);
+      $('guardar-comprobante').textContent = 'Guardar comprobante';
+      // Se dibuja antes del toque: el iPhone solo deja compartir si la imagen ya está lista.
+      imagen = window.DisossaComprobante(codigo(r), filas).then((png) => png && { png, codigo: codigo(r) }).catch(() => null);
+    }
     form.hidden = true; $('listo').hidden = false; $('listo').focus({ preventScroll: true });
-    $('listo').scrollIntoView({ block: 'nearest' });
+    $('listo').scrollIntoView({ block: 'start' });
   }
 
   $('cambiar').addEventListener('click', () => {
+    recordar(null);
     $('listo').hidden = true; form.hidden = false;
     estado.mes = mesDe(estado.fecha); pintarMes();
     elegirDia(estado.fecha);
     $('dias').querySelector('input:checked').focus();
   });
 
-  iniciarDias();
+  const previo = recordado();
+  if (previo) {
+    Object.assign(estado, { fecha: previo.fecha, hora: previo.hora, mes: mesDe(previo.fecha) });
+    pintarEsfera([]);
+    mostrarListo(previo, { guardada: true });
+  } else iniciarDias();
 })();

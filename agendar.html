@@ -90,14 +90,26 @@
       <div class="pieza reserva listo" id="listo" tabindex="-1" hidden>
         <h2 class="titular" id="listo-titulo"></h2>
         <p class="guia" id="listo-texto"></p>
+        <section class="comprobante" aria-labelledby="comprobante-titulo">
+          <header>
+            <img src="assets/logo.png" width="64" height="64" alt="">
+            <div>
+              <h3 id="comprobante-titulo">Comprobante</h3>
+              <p id="comprobante-codigo"></p>
+            </div>
+          </header>
+          <dl id="listo-detalle"></dl>
+        </section>
+        <div class="listo-acciones">
+          <a class="boton" id="listo-calendario" hidden>Poner en mi calendario</a>
+          <a class="boton" id="listo-whatsapp" target="_blank" rel="noopener" hidden>Enviar por WhatsApp</a>
+          <button class="boton boton-suave" type="button" id="guardar-comprobante">Guardar comprobante</button>
+        </div>
         <p class="listo-nota" id="listo-nota" hidden></p>
         <div class="listo-acciones">
-          <a class="boton" id="listo-calendario" hidden>Agregar a mi calendario</a>
-          <a class="boton" id="listo-whatsapp" target="_blank" rel="noopener" hidden>Enviar por WhatsApp</a>
-          <a class="enlace" id="listo-google" target="_blank" rel="noopener noreferrer" hidden>Usar Google Calendar</a>
+          <a class="enlace" id="listo-otro" hidden></a>
           <button class="enlace" type="button" id="cambiar">Cambiar la hora</button>
         </div>
-        <dl id="listo-detalle"></dl>
       </div>
     </section>
   </main>
@@ -112,6 +124,7 @@
 
   <script src="js/config.js" defer></script>
   <script src="js/cita.js" defer></script>
+  <script src="js/comprobante.js" defer></script>
   <script src="js/datos.js" defer></script>
   <script src="js/agenda.js" defer></script>
   <script src="js/pagina.js" defer></script>

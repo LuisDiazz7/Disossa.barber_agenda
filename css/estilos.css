@@ -192,10 +192,14 @@ legend { padding: 0; }
 
 .listo { align-content: center; gap: 28px; }
 .listo:focus { outline: none; }
-.listo dl { display: grid; gap: 6px; }
-.listo dl div { background: var(--carbon-2); padding: 16px 18px; display: grid; grid-template-columns: 7em 1fr; gap: 12px; }
-.listo dt { color: var(--gris); }
-.listo dd { font-weight: 500; overflow-wrap: anywhere; }
+.comprobante { background: var(--hueso); color: var(--negro); }
+.comprobante header { display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 12px; background: var(--rojo); color: #fff; }
+.comprobante h3 { font-size: var(--t-guia); line-height: 1.15; letter-spacing: -0.02em; }
+.comprobante dl { display: grid; gap: 8px; padding: 18px; }
+.comprobante dl div { display: grid; grid-template-columns: 6em 1fr; gap: 12px; }
+.comprobante dt { color: #4d4643; }
+.comprobante dd { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+.boton-suave { background: var(--carbon-2); }
 .listo-acciones { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
 
 /* Página para agendar */
@@ -300,7 +304,7 @@ legend { padding: 0; }
   .horas { grid-template-columns: repeat(4, 1fr); }
   .datos { grid-template-columns: 1fr; }
   .reserva-cierre { flex-direction: column; align-items: stretch; }
-  .listo dl div { grid-template-columns: 1fr; gap: 2px; }
+  .listo { gap: 20px; }
   .listo-acciones .boton { width: 100%; }
 }
 @keyframes abre { from { opacity: 0; transform: translateY(-10px); } }
