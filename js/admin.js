@@ -49,7 +49,10 @@
     return { pendiente: 'Por confirmar', confirmada: 'Confirmado', realizada: 'Hecho', cancelada: 'Cancelado' }[r.estado];
   }
 
-  function mostrar(id) { ['cargando', 'entrada', 'reservas'].forEach((x) => { $(x).hidden = x !== id; }); }
+  function mostrar(id) {
+    ['entrada', 'reservas'].forEach((x) => { $(x).hidden = x !== id; });
+    window.DisossaCarga.ocultar();
+  }
   function aviso(id, t) { $(id).textContent = t; $(id).hidden = !t; }
   function crear(tag, contenido, clase) {
     const e = document.createElement(tag);
@@ -86,6 +89,7 @@
     const b = ev.target.querySelector('button');
     if (!$('correo').value.trim() || !$('clave').value) { aviso('error-entrada', 'Escribe tu correo y tu contraseña.'); return; }
     b.disabled = true; aviso('error-entrada', '');
+    window.DisossaCarga.mostrar('Entrando');
     try {
       const { error } = await bd.auth.signInWithPassword({ email: $('correo').value.trim(), password: $('clave').value });
       if (error) {
@@ -96,7 +100,7 @@
         $('clave').value = '';
         await abrir();
       }
-    } finally { b.disabled = false; }
+    } finally { b.disabled = false; window.DisossaCarga.ocultar(); }
   });
 
   $('salir').addEventListener('click', async () => {

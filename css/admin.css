@@ -1,6 +1,5 @@
 .panel-admin { padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left)); }
 :root { color-scheme: dark; }
-.cargando { padding: 40vh 0; text-align: center; }
 
 .entrada { max-width: 420px; margin: 0 auto; padding: clamp(32px, 12vh, 120px) 8px 40px; }
 .entrada .titular { margin: 24px 0 28px; }

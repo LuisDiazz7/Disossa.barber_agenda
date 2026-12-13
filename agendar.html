@@ -17,6 +17,14 @@
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="pagina-agendar">
+  <div class="carga" id="carga" role="status">
+    <div class="carga-logo">
+      <svg class="carga-puntas" viewBox="-100 -100 200 200" fill="currentColor" aria-hidden="true"><path opacity="1.0" d="M68.2 -15.7Q80.0 -2.8 97.6 8.5Q81.2 11.4 68.2 15.7Z"/><path opacity="0.92" d="M51.2 -47.7Q67.8 -42.4 88.8 -41.4Q76.0 -30.7 66.9 -20.5Z"/><path opacity="0.83" d="M20.5 -66.9Q37.6 -70.6 56.2 -80.3Q50.5 -64.6 47.7 -51.2Z"/><path opacity="0.74" d="M-15.7 -68.2Q-2.8 -80.0 8.5 -97.6Q11.4 -81.2 15.7 -68.2Z"/><path opacity="0.66" d="M-47.7 -51.2Q-42.4 -67.8 -41.4 -88.8Q-30.7 -76.0 -20.5 -66.9Z"/><path opacity="0.57" d="M-66.9 -20.5Q-70.6 -37.6 -80.3 -56.2Q-64.6 -50.5 -51.2 -47.7Z"/><path opacity="0.49" d="M-68.2 15.7Q-80.0 2.8 -97.6 -8.5Q-81.2 -11.4 -68.2 -15.7Z"/><path opacity="0.4" d="M-51.2 47.7Q-67.8 42.4 -88.8 41.4Q-76.0 30.7 -66.9 20.5Z"/><path opacity="0.32" d="M-20.5 66.9Q-37.6 70.6 -56.2 80.3Q-50.5 64.6 -47.7 51.2Z"/><path opacity="0.23" d="M15.7 68.2Q2.8 80.0 -8.5 97.6Q-11.4 81.2 -15.7 68.2Z"/><path opacity="0.16" d="M47.7 51.2Q42.4 67.8 41.4 88.8Q30.7 76.0 20.5 66.9Z"/><path opacity="0.16" d="M66.9 20.5Q70.6 37.6 80.3 56.2Q64.6 50.5 51.2 47.7Z"/></svg>
+      <img src="assets/logo.png" width="128" height="128" alt="">
+    </div>
+    <p id="carga-texto">Cargando</p>
+  </div>
+
   <header class="barra">
     <a class="barra-logo" href="index.html" aria-label="Disossa, inicio">
       <img src="assets/logo.png" width="256" height="256" alt="">
@@ -102,7 +110,7 @@
         </section>
         <div class="listo-acciones">
           <a class="boton" id="listo-calendario" hidden>Poner en mi calendario</a>
-          <a class="boton" id="listo-whatsapp" target="_blank" rel="noopener" hidden>Enviar por WhatsApp</a>
+          <a class="boton boton-claro" id="listo-whatsapp" target="_blank" rel="noopener" hidden>Avisar por WhatsApp</a>
           <button class="boton boton-suave" type="button" id="guardar-comprobante">Guardar comprobante</button>
         </div>
         <p class="listo-nota" id="listo-nota" hidden></p>
@@ -122,6 +130,7 @@
     </nav>
   </footer>
 
+  <script src="js/carga.js" defer></script>
   <script src="js/config.js" defer></script>
   <script src="js/cita.js" defer></script>
   <script src="js/comprobante.js" defer></script>

@@ -199,6 +199,7 @@
     const boton = form.querySelector('[type=submit]');
     boton.disabled = true; boton.textContent = 'Agendando…';
     error('envio', '');
+    window.DisossaCarga.mostrar('Agendando');
     const r = {
       fecha: estado.fecha, hora: estado.hora,
       nombre: $('nombre').value.trim(),
@@ -215,6 +216,7 @@
       elegirDia(estado.fecha); // por si otra persona tomó la hora
     } finally {
       boton.disabled = false; boton.textContent = 'Agendar';
+      window.DisossaCarga.ocultar();
     }
   });
 
@@ -291,7 +293,7 @@
     prepararCalendario(r, respuesta.guardada);
     const b = $('listo-whatsapp');
     b.hidden = !wsp;
-    if (wsp) b.href = `https://wa.me/${wsp}?text=${encodeURIComponent(`Hola Disossa, soy ${r.nombre}. Quiero un corte a domicilio el ${cuando}. Dirección: ${r.direccion}`)}`;
+    if (wsp) b.href = `https://wa.me/${wsp}?text=${encodeURIComponent(`Hola Disossa, soy ${r.nombre}. ${respuesta.guardada ? `Agendé un corte a domicilio para el ${cuando}. Reserva ${codigo(r)}.` : `Quiero un corte a domicilio el ${cuando}.`} Dirección: ${r.direccion}`)}`;
 
     const filas = [
       ['Día', mayus(diaLargo(r.fecha))], ['Hora', hhmm(r.hora)], ['Duración', `${cfg.duracionMinutos} minutos`], ['Nombre', r.nombre],

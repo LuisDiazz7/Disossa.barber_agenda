@@ -200,6 +200,7 @@ legend { padding: 0; }
 .comprobante dt { color: #4d4643; }
 .comprobante dd { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
 .boton-suave { background: var(--carbon-2); }
+.boton-claro { background: var(--hueso); color: var(--negro); }
 .listo-acciones { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
 
 /* Página para agendar */
@@ -309,6 +310,20 @@ legend { padding: 0; }
 }
 @keyframes abre { from { opacity: 0; transform: translateY(-10px); } }
 
+/* Pantalla de carga */
+.carga {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 22px;
+  background: var(--negro); color: var(--hueso); font-size: var(--t-guia); font-weight: 700;
+  animation: carga-sale 260ms ease 5s forwards; /* si el script falla, igual se quita */
+}
+.carga.fija { animation: none; }
+.carga.sale { animation: carga-sale 260ms ease forwards; pointer-events: none; }
+.carga-logo { position: relative; width: 216px; height: 216px; display: grid; place-items: center; }
+.carga-logo img { width: 128px; height: 128px; }
+.carga-puntas { position: absolute; inset: 0; width: 100%; height: 100%; animation: carga-gira 1.1s linear infinite; }
+@keyframes carga-gira { to { transform: rotate(1turn); } }
+@keyframes carga-sale { to { opacity: 0; visibility: hidden; } }
+
 /* Movimiento. Sin JavaScript todo queda visible. */
 @media (prefers-reduced-motion: no-preference) {
   .js [data-sube] { opacity: 0; transform: translateY(20px); animation: sube 800ms var(--suave) forwards; animation-delay: calc(var(--i, 0) * 90ms + 250ms); }
@@ -333,5 +348,6 @@ legend { padding: 0; }
 @keyframes asienta { to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .carga-puntas { animation: none !important; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

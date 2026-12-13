@@ -5,7 +5,7 @@ globalThis.DISOSSA = {
 
   // Número con código de país y sin signos, por ejemplo '56912345678'.
   // Si está vacío, no se muestra el botón de WhatsApp.
-  whatsapp: '',
+  whatsapp: '56971842691',
 
   // Usuario sin @. Si está vacío, no se muestra el enlace.
   instagram: '',
