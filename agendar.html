@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Agenda tu hora con Disossa</title>
+  <meta name="description" content="Corte de pelo a domicilio por $8.000. Elige el día y la hora, y Disossa va a tu casa.">
+  <meta name="theme-color" content="#0f0c0b">
+  <meta property="og:title" content="Agenda tu hora con Disossa">
+  <meta property="og:description" content="Corte de pelo en tu casa por $8.000. Agenda tu hora.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body class="pagina-agendar">
+  <header class="barra">
+    <a class="barra-logo" href="index.html" aria-label="Disossa, inicio">
+      <img src="assets/logo.png" width="256" height="256" alt="">
+    </a>
+    <nav class="barra-nav" aria-label="Principal">
+      <a href="index.html">Volver al inicio</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="agenda" id="agenda">
+      <div class="pieza reloj">
+        <h1 class="titular" data-aparece>Agenda tu hora</h1>
+        <div class="esfera" id="esfera">
+          <svg viewBox="-200 -200 400 400" aria-hidden="true" id="puntas"></svg>
+          <div class="esfera-centro" aria-live="polite">
+            <span class="esfera-hora" id="esfera-hora">Elige</span>
+            <span id="esfera-dia">una hora</span>
+          </div>
+        </div>
+        <p class="reloj-nota" data-aparece>Cada punta es una hora, como en un reloj. Toca la que te acomode.</p>
+      </div>
+
+      <form class="pieza reserva" id="reserva" novalidate>
+        <fieldset>
+          <legend>¿Qué día?</legend>
+          <div class="dias" id="dias"></div>
+        </fieldset>
+        <fieldset>
+          <legend>¿A qué hora?</legend>
+          <div class="horas" id="horas"></div>
+          <p class="error" id="error-hora" hidden></p>
+        </fieldset>
+        <fieldset class="datos">
+          <legend>¿Dónde te corto?</legend>
+          <div class="campo">
+            <label for="nombre">Nombre</label>
+            <input id="nombre" name="nombre" autocomplete="name" maxlength="60" required>
+            <p class="error" id="error-nombre" hidden></p>
+          </div>
+          <div class="campo">
+            <label for="telefono">Teléfono</label>
+            <input id="telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="9 1234 5678" maxlength="20" required>
+            <p class="error" id="error-telefono" hidden></p>
+          </div>
+          <div class="campo entero">
+            <label for="correo">Correo electrónico</label>
+            <input id="correo" name="correo" type="email" inputmode="email" autocomplete="email" maxlength="120" required>
+            <p class="error" id="error-correo" hidden></p>
+          </div>
+          <div class="campo entero">
+            <label for="direccion">Dirección y comuna</label>
+            <input id="direccion" name="direccion" autocomplete="street-address" maxlength="140" required>
+            <p class="error" id="error-direccion" hidden></p>
+          </div>
+        </fieldset>
+        <div class="reserva-cierre">
+          <p><strong>$8.000</strong> <span id="resumen">Corte a domicilio</span></p>
+          <button class="boton" type="submit">Agendar</button>
+        </div>
+        <p class="error" id="error-envio" role="alert" hidden></p>
+      </form>
+
+      <div class="pieza reserva listo" id="listo" tabindex="-1" hidden>
+        <h2 class="titular" id="listo-titulo"></h2>
+        <p class="guia" id="listo-texto"></p>
+        <div class="listo-acciones">
+          <a class="boton" id="listo-calendario" hidden>Agregar a mi calendario</a>
+          <a class="boton" id="listo-whatsapp" target="_blank" rel="noopener" hidden>Enviar por WhatsApp</a>
+          <a class="enlace" id="listo-google" target="_blank" rel="noopener noreferrer" hidden>Usar Google Calendar</a>
+          <button class="enlace" type="button" id="cambiar">Cambiar la hora</button>
+        </div>
+        <dl id="listo-detalle"></dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie-fila">
+    <p>Barbero a domicilio. Corte a $8.000.</p>
+    <nav aria-label="Pie de página" id="pie-enlaces">
+      <a href="index.html">Inicio</a>
+      <a href="index.html#cortes">Cortes</a>
+    </nav>
+  </footer>
+
+  <script src="js/config.js" defer></script>
+  <script src="js/datos.js" defer></script>
+  <script src="js/agenda.js" defer></script>
+  <script src="js/pagina.js" defer></script>
+</body>
+</html>

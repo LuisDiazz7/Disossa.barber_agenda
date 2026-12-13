@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Disossa, barbero a domicilio. Corte a $8.000</title>
+  <meta name="description" content="Corte de pelo a domicilio por $8.000. Elige el día y la hora, y Disossa va a tu casa.">
+  <meta name="theme-color" content="#0f0c0b">
+  <meta property="og:title" content="Disossa, barbero a domicilio">
+  <meta property="og:description" content="Corte de pelo en tu casa por $8.000. Agenda tu hora.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <a class="saltar" href="agendar.html">Ir a agendar</a>
+
+  <header class="barra">
+    <a class="barra-logo" href="#inicio" aria-label="Disossa, inicio">
+      <img src="assets/logo.png" width="256" height="256" alt="">
+    </a>
+    <nav class="barra-nav" aria-label="Principal">
+      <a href="#cortes">Cortes</a>
+      <a href="#como">Cómo funciona</a>
+      <a href="agendar.html">Agenda</a>
+    </nav>
+    <a class="boton barra-boton" href="agendar.html">Agenda tu hora</a>
+  </header>
+
+  <main>
+    <section class="hero" id="inicio" aria-label="Disossa, barbero a domicilio">
+      <div class="pieza hero-nombre">
+        <p class="guia" data-sube>Barbero a domicilio. Tú pones la silla y yo llego a tu casa con las máquinas.</p>
+        <h1 aria-label="Disossa"><span class="linea"><span data-linea>Disossa</span></span></h1>
+      </div>
+
+      <div class="pieza hero-figura">
+        <p class="titular" data-sube style="--i:1">Tu casa es<br> la barbería</p>
+        <img src="assets/personaje.webp" width="1200" height="1069" fetchpriority="high"
+             alt="Personaje del logo de Disossa: pelo en puntas, riendo y apuntando con la mano">
+      </div>
+
+      <div class="pieza hero-video">
+        <video autoplay muted loop playsinline preload="metadata" poster="assets/video-taper.jpg"
+               aria-label="Corte con degradado bajo visto de perfil">
+          <source src="assets/video-taper.mp4" type="video/mp4">
+        </video>
+      </div>
+
+      <div class="pieza hero-precio">
+        <p class="precio" data-sube style="--i:2">$8.000</p>
+        <div class="hero-accion" data-sube style="--i:3">
+          <p>50 minutos de corte, con la visita a tu casa incluida.</p>
+          <a class="boton" href="agendar.html">Agenda tu hora</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="cortes" id="cortes">
+      <div class="cortes-cabeza">
+        <h2 class="titular" data-aparece>Mira cómo quedan</h2>
+        <p data-aparece style="--i:1">Clientes reales, recién cortados. Desliza para ver más.</p>
+      </div>
+      <div class="fila" tabindex="0" role="region" aria-label="Galería de cortes, se desliza hacia el lado">
+        <figure class="alto" data-aparece>
+          <img src="assets/corte-diseno.jpg" width="1050" height="1400" loading="lazy" draggable="false"
+               alt="Degradado alto con líneas dibujadas a máquina sobre la oreja">
+        </figure>
+        <figure class="alto" data-aparece style="--i:1">
+          <video muted loop playsinline preload="none" poster="assets/video-volumen.jpg" aria-label="Corte con volumen arriba y patilla limpia, visto de perfil">
+            <source src="assets/video-volumen.mp4" type="video/mp4">
+          </video>
+        </figure>
+        <figure class="ancho" data-aparece style="--i:2">
+          <img src="assets/corte-fade.jpg" width="1050" height="1400" loading="lazy" draggable="false"
+               alt="Degradado bajo con textura arriba, cliente con lentes de sol">
+        </figure>
+        <figure class="alto" data-aparece style="--i:3">
+          <video muted loop playsinline preload="none" poster="assets/video-textura.jpg" aria-label="Corte texturizado con los lados bajos, visto de perfil">
+            <source src="assets/video-textura.mp4" type="video/mp4">
+          </video>
+        </figure>
+        <a class="fila-cierre" href="agendar.html" data-aparece style="--i:4">
+          <span class="titular">El próximo eres tú</span>
+          <span class="guia">Agenda tu hora</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="como" id="como">
+      <div class="como-cabeza">
+        <h2 class="titular" data-aparece>Sin salir de tu casa</h2>
+        <p class="guia" data-aparece style="--i:1">Agendar toma un minuto. El día del corte solo tienes que abrir la puerta.</p>
+      </div>
+      <div class="acordeon" data-aparece>
+        <div class="panel abierto">
+          <button type="button" aria-expanded="true" aria-controls="p1"><span>Eliges tu hora</span></button>
+          <div class="panel-cuerpo" id="p1">
+            <p>Busca el día que te acomode, toca una hora libre y deja tu nombre, tu teléfono y la dirección.</p>
+            <img src="assets/personaje.webp" width="1200" height="1069" loading="lazy" alt="">
+          </div>
+        </div>
+        <div class="panel">
+          <button type="button" aria-expanded="false" aria-controls="p2"><span>Preparas el lugar</span></button>
+          <div class="panel-cuerpo" id="p2">
+            <p>Una silla, buena luz y un enchufe cerca. La pieza, el living o la terraza sirven igual.</p>
+            <img src="assets/video-textura.jpg" width="720" height="960" loading="lazy" alt="Cliente sentado en su casa con la capa puesta">
+          </div>
+        </div>
+        <div class="panel">
+          <button type="button" aria-expanded="false" aria-controls="p3"><span>Llego y te corto</span></button>
+          <div class="panel-cuerpo" id="p3">
+            <p>Me muestras una foto o me cuentas qué quieres: degradado, textura, líneas o solo un retoque. El corte dura 50 minutos.</p>
+            <img src="assets/corte-diseno.jpg" width="1050" height="1400" loading="lazy" alt="Degradado con líneas a máquina">
+          </div>
+        </div>
+        <div class="panel">
+          <button type="button" aria-expanded="false" aria-controls="p4"><span>Son $8.000</span></button>
+          <div class="panel-cuerpo" id="p4">
+            <p>Ese es el precio del corte a domicilio. La visita ya viene incluida.</p>
+            <img src="assets/corte-fade.jpg" width="1050" height="1400" loading="lazy" alt="Degradado bajo con textura arriba">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cierre" aria-label="Agenda tu hora">
+      <img src="assets/personaje.webp" width="1200" height="1069" loading="lazy" alt="">
+      <div>
+        <h2 class="titular" data-aparece>Ahora te toca a ti</h2>
+        <p class="guia" data-aparece style="--i:1">Elige el día y la hora. El corte cuesta $8.000 y voy a tu casa.</p>
+        <a class="boton" href="agendar.html" data-aparece style="--i:2">Agenda tu hora</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="bloques" role="img" aria-label="Disossa" data-aparece>
+      <span>D</span><span>I</span><span>S</span><span>O</span><span>S</span><span>S</span><span>A</span>
+    </div>
+    <div class="pie-fila">
+      <p>Barbero a domicilio. Corte a $8.000.</p>
+      <nav aria-label="Pie de página" id="pie-enlaces">
+        <a href="#cortes">Cortes</a>
+        <a href="#como">Cómo funciona</a>
+        <a href="agendar.html">Agenda</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="js/config.js" defer></script>
+  <script src="js/pagina.js" defer></script>
+</body>
+</html>

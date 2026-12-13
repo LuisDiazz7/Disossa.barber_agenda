@@ -1,0 +1,275 @@
+(function () {
+  const cfg = window.DISOSSA;
+  const datos = window.DisossaDatos;
+  const $ = (id) => document.getElementById(id);
+  const form = $('reserva');
+  const estado = { fecha: null, hora: null, ocupadas: [], consulta: 0 };
+
+  /* ---------- fechas, siempre en la hora local del barbero ---------- */
+  function ahora() {
+    const p = {};
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: cfg.zonaHoraria, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date()).forEach((x) => { p[x.type] = x.value; });
+    return { fecha: `${p.year}-${p.month}-${p.day}`, hora: Number(p.hour) + Number(p.minute) / 60 };
+  }
+  // Mediodía UTC: el día nunca se corre por el cambio de hora.
+  const aFecha = (iso) => new Date(`${iso}T12:00:00Z`);
+  const sumar = (iso, n) => { const d = aFecha(iso); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const texto = (iso, op) => new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC', ...op }).format(aFecha(iso));
+  const diaLargo = (iso) => texto(iso, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  const hhmm = (h) => `${String(h).padStart(2, '0')}:00`;
+  const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  function horasLibres(fecha, ocupadas) {
+    const n = ahora();
+    return (cfg.horario[aFecha(fecha).getUTCDay()] || []).filter((h) =>
+      !ocupadas.includes(h) && (fecha !== n.fecha || h >= n.hora + cfg.horasDeAnticipacion));
+  }
+
+  /* ---------- esfera: cada punta del pelo es una hora del reloj ---------- */
+  const todas = [...new Set(Object.values(cfg.horario).flat())].sort((a, b) => a - b);
+  const svg = $('puntas');
+  const NS = 'http://www.w3.org/2000/svg';
+  const puntas = {};
+  (function dibujar() {
+    for (let i = 0; i < 12; i++) {
+      const a = (i * 30 - 90) * Math.PI / 180;
+      const pt = (r, g) => `${(Math.cos(a + g) * r).toFixed(1)} ${(Math.sin(a + g) * r).toFixed(1)}`;
+      const largo = i % 3 === 0 ? 168 : 158;
+      const p = document.createElementNS(NS, 'path');
+      // Punta con la base ancha y la espalda curva, como en el dibujo del logo.
+      p.setAttribute('d', `M${pt(98, -0.3)} L${pt(118, -0.24)} Q${pt(132, -0.06)} ${pt(largo, 0.03)} Q${pt(134, 0.1)} ${pt(118, 0.24)} L${pt(98, 0.3)} Z`);
+      p.setAttribute('class', 'punta');
+      p.style.setProperty('--n', i);
+      const h = todas.find((x) => x % 12 === i);
+      if (h !== undefined) {
+        puntas[h] = p;
+        p.addEventListener('click', () => { if (p.classList.contains('libre')) elegirHora(h); });
+      }
+      svg.append(p);
+    }
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('r', 121); c.setAttribute('class', 'craneo');
+    svg.append(c);
+  })();
+
+  /* ---------- controles ---------- */
+  function opcion(grupo, valor, html, aria, apagada) {
+    const d = document.createElement('div');
+    d.className = 'opcion';
+    const i = document.createElement('input');
+    Object.assign(i, { type: 'radio', name: grupo, id: `${grupo}-${valor}`, value: valor, disabled: apagada });
+    i.setAttribute('aria-label', aria);
+    const l = document.createElement('label');
+    l.htmlFor = i.id; l.innerHTML = html;
+    d.append(i, l);
+    return d;
+  }
+
+  function pintarDias() {
+    const hoy = ahora().fecha;
+    const caja = $('dias');
+    caja.replaceChildren();
+    let primero = null;
+    for (let n = 0; n < cfg.diasVisibles; n++) {
+      const f = sumar(hoy, n);
+      const abierto = horasLibres(f, []).length > 0;
+      if (abierto && !primero) primero = f;
+      const corto = n === 0 ? 'Hoy' : mayus(texto(f, { weekday: 'short' }).replace('.', ''));
+      caja.append(opcion('dia', f, `<small>${corto}</small><b>${aFecha(f).getUTCDate()}</b>`, diaLargo(f), !abierto));
+    }
+    if (primero) { $(`dia-${primero}`).checked = true; elegirDia(primero); }
+  }
+
+  async function elegirDia(fecha) {
+    const turno = ++estado.consulta;
+    estado.fecha = fecha;
+    // Nada se puede elegir hasta saber qué horas están libres.
+    const antes = estado.hora;
+    estado.hora = null;
+    estado.ocupadas = todas;
+    pintarHoras();
+    error('hora', 'Buscando horas libres…');
+    let ocupadas = [];
+    let fallo = false;
+    try { ocupadas = await datos.horasOcupadas(fecha); } catch (e) { fallo = true; }
+    if (turno !== estado.consulta) return; // ya tocaron otro día
+    estado.ocupadas = fallo ? todas : ocupadas;
+    estado.hora = horasLibres(fecha, estado.ocupadas).includes(antes) ? antes : null;
+    pintarHoras();
+    if (fallo) error('hora', 'No pudimos cargar las horas. Revisa tu conexión y toca el día otra vez.');
+  }
+
+  function pintarHoras() {
+    const libres = horasLibres(estado.fecha, estado.ocupadas);
+    const caja = $('horas');
+    caja.replaceChildren(...todas.map((h) => {
+      const o = opcion('hora', h, hhmm(h), hhmm(h), !libres.includes(h));
+      if (h === estado.hora) o.firstChild.checked = true;
+      return o;
+    }));
+    error('hora', libres.length ? '' : 'No quedan horas este día. Prueba con otro.');
+    pintarEsfera(libres);
+  }
+
+  function pintarEsfera(libres = horasLibres(estado.fecha, estado.ocupadas)) {
+    Object.entries(puntas).forEach(([h, p]) => {
+      p.classList.toggle('libre', libres.includes(Number(h)));
+      p.classList.toggle('elegida', Number(h) === estado.hora);
+    });
+    const hay = estado.hora !== null;
+    $('esfera-hora').textContent = hay ? hhmm(estado.hora) : 'Elige';
+    $('esfera-dia').textContent = hay ? texto(estado.fecha, { weekday: 'long', day: 'numeric' }).replace(',', '') : 'una hora';
+    $('resumen').textContent = hay ? `${mayus(diaLargo(estado.fecha))}, ${hhmm(estado.hora)}` : 'Corte a domicilio';
+  }
+
+  function elegirHora(h) {
+    estado.hora = h;
+    const i = $(`hora-${h}`);
+    if (i) i.checked = true;
+    error('hora', '');
+    pintarEsfera();
+  }
+
+  // 'click' y no 'change': así tocar el mismo día otra vez vuelve a consultar.
+  $('dias').addEventListener('click', (e) => { if (e.target.value) elegirDia(e.target.value); });
+  $('horas').addEventListener('change', (e) => elegirHora(Number(e.target.value)));
+
+  /* ---------- validación ---------- */
+  function error(campo, mensaje) {
+    const e = $(`error-${campo}`);
+    e.textContent = mensaje; e.hidden = !mensaje;
+    const i = $(campo);
+    if (i) {
+      i.setAttribute('aria-invalid', String(!!mensaje));
+      if (mensaje) i.setAttribute('aria-describedby', e.id); else i.removeAttribute('aria-describedby');
+    }
+  }
+  const limpiarTelefono = (t) => t.replace(/\D/g, '').replace(/^56(?=9\d{8}$)/, '');
+  const reglas = {
+    nombre: (v) => v.trim().length >= 2 ? '' : 'Escribe tu nombre.',
+    telefono: (v) => /^9\d{8}$/.test(limpiarTelefono(v)) ? '' : 'Escribe los 9 dígitos de tu celular, partiendo con 9.',
+    correo: (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim()) ? '' : 'Escribe un correo válido, como nombre@gmail.com.',
+    direccion: (v) => v.trim().length >= 6 ? '' : 'Escribe la calle, el número y la comuna.'
+  };
+  Object.keys(reglas).forEach((c) => {
+    $(c).addEventListener('blur', () => { if ($(c).value) error(c, reglas[c]($(c).value)); });
+    $(c).addEventListener('input', () => { if (!$(`error-${c}`).hidden) error(c, reglas[c]($(c).value)); });
+  });
+
+  /* ---------- envío ---------- */
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    let foco = null;
+    // La hora pudo vencer mientras la persona escribía sus datos.
+    if (estado.hora !== null && !horasLibres(estado.fecha, estado.ocupadas).includes(estado.hora)) { estado.hora = null; pintarHoras(); }
+    if (estado.hora === null) { error('hora', 'Elige una hora para seguir.'); foco = $('horas').querySelector('input:not(:disabled)') || $('dias').querySelector('input:checked'); }
+    Object.keys(reglas).forEach((c) => {
+      const m = reglas[c]($(c).value);
+      error(c, m);
+      if (m && !foco) foco = $(c);
+    });
+    if (foco) { foco.focus(); return; }
+
+    const boton = form.querySelector('[type=submit]');
+    boton.disabled = true; boton.textContent = 'Agendando…';
+    error('envio', '');
+    const r = {
+      fecha: estado.fecha, hora: estado.hora,
+      nombre: $('nombre').value.trim(),
+      telefono: limpiarTelefono($('telefono').value),
+      correo: $('correo').value.trim().toLowerCase(),
+      direccion: $('direccion').value.trim()
+    };
+    try {
+      mostrarListo(r, await datos.crearReserva(r));
+    } catch (e) {
+      error('envio', e.horaTomada
+        ? 'Alguien acaba de tomar esa hora. Elige otra, tus datos siguen aquí.'
+        : 'No pudimos agendar. Tus datos siguen aquí: inténtalo de nuevo.');
+      elegirDia(estado.fecha); // por si otra persona tomó la hora
+    } finally {
+      boton.disabled = false; boton.textContent = 'Agendar';
+    }
+  });
+
+  /* ---------- calendario del cliente ---------- */
+  // Hora de Chile a UTC, para que la cita quede bien aunque el celular esté en otra zona.
+  function aUtc(fecha, hora) {
+    const buscada = Date.parse(`${fecha}T${hhmm(hora)}:00Z`);
+    const p = {};
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: cfg.zonaHoraria, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date(buscada)).forEach((x) => { p[x.type] = x.value; });
+    return new Date(2 * buscada - Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`));
+  }
+  const sello = (d) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
+
+  let archivo = null;
+  function prepararCalendario(r, guardada) {
+    const a = $('listo-calendario'), g = $('listo-google');
+    a.hidden = g.hidden = !guardada;
+    if (!guardada) return;
+    const inicio = aUtc(r.fecha, r.hora);
+    const desde = sello(inicio), hasta = sello(new Date(inicio.getTime() + cfg.duracionMinutos * 60000));
+    const titulo = 'Corte de pelo con Disossa';
+    const ics = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Disossa//Agenda//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'BEGIN:VEVENT', `UID:${r.fecha}-${r.hora}@disossa`, `DTSTAMP:${sello(new Date())}`,
+      `DTSTART:${desde}`, `DTEND:${hasta}`, `SUMMARY:${titulo}`,
+      'DESCRIPTION:Corte a domicilio. Ten lista una silla y un enchufe cerca.',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${titulo}`, 'TRIGGER:-PT1H', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR', ''
+    ].join('\r\n');
+    if (archivo) URL.revokeObjectURL(archivo);
+    archivo = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    a.href = archivo;
+    // El iPhone muestra la cita al abrir el archivo; los demás lo descargan y lo abren con su calendario.
+    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (apple) a.removeAttribute('download'); else a.download = 'corte-disossa.ics';
+    g.href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(titulo)}&dates=${desde}/${hasta}`;
+  }
+
+  function mostrarListo(r, respuesta) {
+    const wsp = cfg.whatsapp.replace(/\D/g, '');
+    const cuando = `${diaLargo(r.fecha)} a las ${hhmm(r.hora)}`;
+    if (respuesta.guardada) {
+      $('listo-titulo').textContent = 'Tu hora está lista';
+      $('listo-texto').textContent = `Nos vemos el ${cuando}.`;
+    } else if (wsp) {
+      $('listo-titulo').textContent = 'Falta un paso';
+      $('listo-texto').textContent = 'Envía el mensaje por WhatsApp y te confirmo la hora por ahí.';
+    } else {
+      $('listo-titulo').textContent = 'Página en prueba';
+      $('listo-texto').textContent = 'Así se verá tu reserva. Por ahora no se guarda ni se envía a nadie.';
+    }
+    // Con la reserva guardada, volver al formulario crea otra: no cambia la anterior.
+    $('cambiar').textContent = respuesta.guardada ? 'Agendar otra hora' : 'Cambiar la hora';
+    prepararCalendario(r, respuesta.guardada);
+    const b = $('listo-whatsapp');
+    b.hidden = !wsp;
+    if (wsp) b.href = `https://wa.me/${wsp}?text=${encodeURIComponent(`Hola Disossa, soy ${r.nombre}. Quiero un corte a domicilio el ${cuando}. Dirección: ${r.direccion}`)}`;
+
+    $('listo-detalle').replaceChildren(...[
+      ['Día', mayus(diaLargo(r.fecha))], ['Hora', hhmm(r.hora)], ['Nombre', r.nombre],
+      ['Teléfono', r.telefono.replace(/(\d)(\d{4})(\d{4})/, '$1 $2 $3')], ['Correo', r.correo], ['Dirección', r.direccion],
+      ['Precio', `$${cfg.precio.toLocaleString('es-CL')}`]
+    ].map(([k, v]) => {
+      const d = document.createElement('div'), t = document.createElement('dt'), x = document.createElement('dd');
+      t.textContent = k; x.textContent = v; d.append(t, x); return d;
+    }));
+    form.hidden = true; $('listo').hidden = false; $('listo').focus({ preventScroll: true });
+    $('listo').scrollIntoView({ block: 'nearest' });
+  }
+
+  $('cambiar').addEventListener('click', () => {
+    $('listo').hidden = true; form.hidden = false;
+    elegirDia(estado.fecha);
+    $('dias').querySelector('input:checked').focus();
+  });
+
+  pintarDias();
+})();

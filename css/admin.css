@@ -1,0 +1,135 @@
+.panel-admin { padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left)); }
+:root { color-scheme: dark; }
+.cargando { padding: 40vh 0; text-align: center; }
+
+.entrada { max-width: 420px; margin: 0 auto; padding: clamp(32px, 12vh, 120px) 8px 40px; }
+.entrada .titular { margin: 24px 0 28px; }
+.entrada form { display: grid; gap: 18px; }
+.entrada .boton { min-height: 64px; font-size: var(--t-guia); }
+.boton[disabled] { opacity: 0.6; cursor: progress; }
+
+/* Calendario a la izquierda, malla de horas a la derecha */
+#reservas { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 8px; height: 100dvh; padding: 8px 0; }
+.lado { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: none; }
+.lado-marca { display: flex; align-items: center; gap: 12px; padding: 4px 4px 8px; }
+.lado-marca h1 { font-size: var(--t-guia); letter-spacing: -0.02em; margin-right: auto; }
+.lado > .boton { flex: none; min-height: 60px; }
+
+.mes { background: var(--carbon); padding: 14px; }
+.mes-cabeza { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.mes-cabeza h2 { font-size: var(--t-texto); }
+.mes-cabeza button { width: 44px; height: 44px; font-size: 1.6rem; line-height: 1; }
+.mes-semana, .mes-dias { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; gap: 2px; }
+.mes-semana { color: var(--gris); font-size: var(--t-nota); padding: 4px 0; }
+.mes-dias button { position: relative; height: 40px; width: 100%; font-weight: 500; font-variant-numeric: tabular-nums; }
+.mes-dias .otro { color: #8d8682; }
+.mes-dias .visible { background: var(--carbon-2); }
+.mes-dias .es-hoy { color: #ff9d8f; font-weight: 700; }
+.mes-dias .elegido { background: var(--rojo); color: #fff; font-weight: 700; }
+.mes-dias .con::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 14px; height: 3px; translate: -50% 0; background: currentColor; }
+
+.numeros { display: grid; gap: 4px; }
+.numeros button { display: grid; grid-template-columns: 4.6rem 1fr; align-items: center; text-align: left; background: var(--carbon); padding: 12px 14px; min-height: 68px; }
+.numeros b { font-size: 2.25rem; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.numeros button[aria-pressed=true] { background: var(--hueso); color: var(--negro); }
+
+.centro { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; scroll-margin-top: 8px; }
+.centro-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 60px; }
+.centro-titulo { font-size: clamp(1.5rem, 2.4vw, 2.25rem); line-height: 1; letter-spacing: -0.03em; margin-right: auto; padding-left: 8px; }
+.centro-mover, .vistas { display: flex; gap: 4px; }
+.centro-mover button, .vistas button { min-height: 48px; min-width: 48px; padding: 0 16px; background: var(--carbon); font-weight: 500; }
+.vistas button[aria-pressed=true] { background: var(--hueso); color: var(--negro); font-weight: 700; }
+.centro > .error { margin: 0 8px; }
+
+.malla { --alto: clamp(62px, (100dvh - 178px) / 11, 110px); flex: 1; min-height: 0; overflow: auto; background: var(--carbon); position: relative; overscroll-behavior: contain; }
+.malla-fila { display: grid; grid-template-columns: 62px repeat(var(--cols), minmax(0, 1fr)); }
+.malla-dias { position: sticky; top: 0; z-index: 4; background: var(--carbon); margin-bottom: 3px; }
+.malla-dias > * { padding: 10px 8px; line-height: 1.1; margin-left: 3px; }
+.malla-dias small { display: block; font-size: var(--t-nota); color: var(--gris); }
+.malla-dias b { font-size: var(--t-guia); }
+.malla-dias .es-hoy { background: var(--rojo); color: #fff; }
+.malla-dias .es-hoy small { color: #fff; }
+.malla-horas { position: sticky; left: 0; z-index: 3; background: var(--carbon); }
+.malla-horas span { display: block; height: var(--alto); padding: 2px 8px 0 0; text-align: right; font-size: var(--t-nota); color: var(--gris); font-variant-numeric: tabular-nums; }
+.malla-dia { position: relative; margin-left: 3px; }
+.hueco { display: block; width: 100%; height: calc(var(--alto) - 3px); margin-bottom: 3px; background: var(--carbon-2); transition: background-color 120ms ease; }
+.malla-dia.cerrado .hueco { background: #221d1b; }
+.hueco:focus-visible { outline-offset: -3px; }
+.corte {
+  position: absolute; left: 0; right: 0; z-index: 1; overflow: hidden; text-align: left; line-height: 1.2;
+  width: 100%; padding: 7px 9px; background: var(--rojo); color: #fff; font-size: var(--t-nota);
+  display: flex; flex-flow: column wrap; align-content: flex-start; /* la línea que no cabe se oculta entera */
+}
+.corte b, .corte span { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
+.corte b { font-size: var(--t-texto); }
+.corte:focus-visible { outline-offset: -3px; }
+.corte[data-estado=confirmada] { background: var(--hueso); color: var(--negro); }
+.corte[data-estado=confirmada]:focus-visible { outline-color: var(--rojo); }
+.corte[data-estado=realizada] { background: var(--rojo-3); color: var(--hueso); }
+.ahora { position: absolute; left: 0; right: 0; height: 3px; background: #fff; z-index: 2; pointer-events: none; }
+
+.colores { list-style: none; padding: 0 8px; display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: var(--t-nota); }
+.colores li::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; background: var(--rojo); }
+.colores [data-estado=confirmada]::before { background: var(--hueso); }
+.colores [data-estado=realizada]::before { background: var(--rojo-3); }
+
+/* Listas que se abren desde los números */
+#lista { flex: 1; min-height: 0; overflow-y: auto; }
+.dia { font-size: var(--t-guia); font-weight: 700; letter-spacing: -0.01em; margin: 22px 8px 10px; }
+.dia:first-child { margin-top: 4px; }
+.vacio { background: var(--carbon); padding: 28px 20px; font-size: var(--t-guia); }
+.reserva-item { background: var(--carbon); display: grid; grid-template-columns: 8.2rem 1fr; margin-bottom: 6px; }
+.reserva-hora { background: var(--rojo); color: #fff; padding: 18px 16px; }
+.reserva-hora b { display: block; font-size: 2.25rem; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.reserva-hora span { display: block; margin-top: 8px; font-weight: 500; }
+.reserva-item[data-estado=confirmada] .reserva-hora { background: var(--hueso); color: var(--negro); }
+.reserva-item[data-estado=realizada] .reserva-hora { background: var(--rojo-3); color: var(--hueso); }
+.reserva-item[data-estado=cancelada] .reserva-hora { background: var(--carbon-2); color: var(--hueso); }
+.reserva-item[data-estado=cancelada] .reserva-hora b { text-decoration: line-through; }
+.reserva-datos { padding: 16px 18px; min-width: 0; overflow-wrap: anywhere; }
+.reserva-datos h4 { font-size: var(--t-guia); line-height: 1.2; }
+.reserva-datos p { margin-top: 4px; }
+.reserva-acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.reserva-acciones > * { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; background: var(--carbon-2); font-weight: 500; }
+.reserva-acciones .principal { background: var(--rojo); color: #fff; font-weight: 700; }
+.reserva-acciones button:disabled { opacity: 0.5; }
+
+/* Ventanas */
+dialog { width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); margin: auto; padding: clamp(18px, 4vw, 30px); border: 0; background: var(--carbon); color: var(--hueso); overflow-y: auto; }
+dialog::backdrop { background: rgb(0 0 0 / 0.72); }
+dialog .titular { font-size: clamp(1.75rem, 5vw, 2.5rem); padding-right: 52px; overflow-wrap: anywhere; }
+.cerrar { position: absolute; top: 12px; right: 12px; width: 48px; height: 48px; font-size: 2rem; line-height: 1; background: var(--carbon-2); }
+#form-nuevo { display: grid; gap: 18px; }
+#form-nuevo .boton { min-height: 60px; }
+.tipos, .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+.campo { min-width: 0; }
+.campo select { width: 100%; min-height: 56px; padding: 0 4px 0 10px; border: 0; background: var(--carbon-2); color: inherit; font: inherit; border-radius: 0; }
+.campo input[type=date] { color-scheme: dark; min-width: 0; }
+.campo input[type=date]:focus { color-scheme: light; }
+#ficha-cuerpo p { margin-top: 6px; overflow-wrap: anywhere; }
+#ficha-cuerpo .cuando { font-size: var(--t-guia); line-height: 1.25; margin-top: 14px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .hueco:hover, .malla-dia.cerrado .hueco:hover,
+  .mes-dias button:not(.elegido):hover, .mes-cabeza button:hover, .centro-mover button:hover,
+  .vistas button:not([aria-pressed=true]):hover, .numeros button:not([aria-pressed=true]):hover { background: #453a37; }
+}
+
+@media (max-width: 900px) {
+  #reservas { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .lado { overflow: visible; }
+  .numeros { grid-template-columns: repeat(3, 1fr); }
+  .numeros button { grid-template-columns: 1fr; align-content: start; gap: 6px; padding: 12px 10px; line-height: 1.15; font-size: var(--t-nota); }
+  .mes-dias button { height: 44px; }
+  .centro-titulo { width: 100%; padding: 10px 4px 0; }
+  .malla { flex: none; height: 78dvh; --alto: 78px; }
+  .malla.semana .malla-fila { grid-template-columns: 58px repeat(var(--cols), 124px); width: max-content; }
+  #lista { overflow: visible; }
+}
+
+@media (max-width: 560px) {
+  .reserva-item { grid-template-columns: 1fr; }
+  .reserva-hora { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; }
+  .reserva-hora b { font-size: 1.75rem; }
+  .reserva-hora span { margin: 0; }
+}

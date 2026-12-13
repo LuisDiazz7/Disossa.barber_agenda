@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0f0c0b">
+  <title>Agenda de Disossa</title>
+  <link rel="icon" href="assets/logo.png">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="panel-admin">
+  <p class="cargando" id="cargando">Cargando…</p>
+
+  <main class="entrada" id="entrada" hidden>
+    <img src="assets/logo.png" width="112" height="112" alt="">
+    <h1 class="titular">Tus reservas</h1>
+    <form id="form-entrada" novalidate>
+      <div class="campo">
+        <label for="correo">Correo</label>
+        <input id="correo" type="email" autocomplete="username" inputmode="email" required>
+      </div>
+      <div class="campo">
+        <label for="clave">Contraseña</label>
+        <input id="clave" type="password" autocomplete="current-password" required>
+      </div>
+      <p class="error" id="error-entrada" role="alert" hidden></p>
+      <button class="boton" type="submit">Entrar</button>
+    </form>
+  </main>
+
+  <main id="reservas" hidden>
+    <aside class="lado">
+      <header class="lado-marca">
+        <img src="assets/logo.png" width="52" height="52" alt="">
+        <h1>Tu agenda</h1>
+        <button class="enlace" type="button" id="salir">Salir</button>
+      </header>
+      <button class="boton" type="button" id="registrar">Registrar corte</button>
+
+      <section class="mes" aria-label="Calendario del mes">
+        <div class="mes-cabeza">
+          <button type="button" id="mes-antes" aria-label="Mes anterior">‹</button>
+          <h2 id="mes-titulo"></h2>
+          <button type="button" id="mes-despues" aria-label="Mes siguiente">›</button>
+        </div>
+        <div class="mes-semana" aria-hidden="true"><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span></div>
+        <div class="mes-dias" id="mes-dias"></div>
+      </section>
+
+      <section class="numeros" aria-label="Resumen">
+        <button type="button" data-lista="hechos"><b id="n-hechos">0</b><span>Cortes hechos este mes</span></button>
+        <button type="button" data-lista="agendados"><b id="n-agendados">0</b><span>Cortes agendados</span></button>
+        <button type="button" data-lista="cancelados"><b id="n-cancelados">0</b><span>Cancelados este mes</span></button>
+      </section>
+    </aside>
+
+    <section class="centro">
+      <div class="centro-cabeza">
+        <h2 class="centro-titulo" id="titulo"></h2>
+        <div class="centro-mover" id="mover">
+          <button type="button" id="antes" aria-label="Anterior">‹</button>
+          <button type="button" id="hoy">Hoy</button>
+          <button type="button" id="despues" aria-label="Siguiente">›</button>
+        </div>
+        <div class="vistas" role="group" aria-label="Vista de la agenda">
+          <button type="button" data-vista="dia">Día</button>
+          <button type="button" data-vista="semana">Semana</button>
+        </div>
+      </div>
+      <p class="error" id="error-lista" role="alert" hidden></p>
+      <div class="malla" id="malla"></div>
+      <div id="lista" hidden></div>
+      <ul class="colores" id="colores">
+        <li data-estado="pendiente">Por confirmar</li>
+        <li data-estado="confirmada">Confirmado</li>
+        <li data-estado="realizada">Hecho</li>
+      </ul>
+    </section>
+  </main>
+
+  <dialog id="ficha" aria-label="Detalle del corte">
+    <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
+    <div id="ficha-cuerpo"></div>
+  </dialog>
+
+  <dialog id="nuevo" aria-labelledby="nuevo-titulo">
+    <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
+    <form id="form-nuevo" novalidate>
+      <h2 class="titular" id="nuevo-titulo">Registrar corte</h2>
+      <div class="tipos">
+        <div class="opcion"><input type="radio" name="tipo" id="tipo-hecho" value="realizada"><label for="tipo-hecho">Ya lo hice</label></div>
+        <div class="opcion"><input type="radio" name="tipo" id="tipo-agendar" value="confirmada"><label for="tipo-agendar">Agendar</label></div>
+      </div>
+      <div class="dos">
+        <div class="campo"><label for="n-fecha">Día</label><input id="n-fecha" type="date" required></div>
+        <div class="campo"><label for="n-hora">Hora</label><select id="n-hora"></select></div>
+      </div>
+      <div class="campo"><label for="n-nombre">Nombre del cliente</label><input id="n-nombre" maxlength="60" autocomplete="off" required></div>
+      <div class="dos">
+        <div class="campo"><label for="n-telefono">Teléfono (opcional)</label><input id="n-telefono" type="tel" inputmode="tel" maxlength="20" autocomplete="off"></div>
+        <div class="campo"><label for="n-direccion">Dirección (opcional)</label><input id="n-direccion" maxlength="140" autocomplete="off"></div>
+      </div>
+      <p class="error" id="error-nuevo" role="alert" hidden></p>
+      <button class="boton" type="submit">Guardar</button>
+    </form>
+  </dialog>
+
+  <script src="js/config.js" defer></script>
+  <script src="js/lib/supabase-2.120.0.js" defer></script>
+  <script src="js/admin.js" defer></script>
+</body>
+</html>
