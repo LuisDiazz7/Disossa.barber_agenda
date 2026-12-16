@@ -23,6 +23,7 @@ alter policy "ver horas tomadas" on public.reservas
   using (estado in ('pendiente', 'confirmada', 'realizada')
          and fecha >= (now() at time zone 'America/Santiago')::date);
 
+-- (Esto se aplicó aparte, después de publicar la página nueva.)
 -- Los clientes ya no escriben directo en la tabla: todo pasa por las funciones de abajo.
 drop policy "crear reserva futura" on public.reservas;
 revoke insert on public.reservas from anon;
@@ -165,7 +166,7 @@ grant execute on function public.tomar_avisos, public.devolver_aviso to service_
 /* ---------- vencimiento: cada 5 minutos ---------- */
 
 create extension if not exists pg_cron;
-create extension if not exists pg_net;
+create extension if not exists pg_net schema extensions;
 
 select cron.schedule('disossa-vencer-y-avisar', '*/5 * * * *', $c$
   update public.reservas set estado = 'vencida' where estado = 'pendiente' and responder_antes < now();
