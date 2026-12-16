@@ -189,6 +189,7 @@ legend { padding: 0; }
 .reserva-cierre strong { display: block; font-size: var(--t-titular); line-height: 1; letter-spacing: -0.03em; }
 .reserva-cierre .boton { min-height: 68px; min-width: 42%; font-size: var(--t-guia); }
 .reserva-cierre .boton[disabled] { background: var(--carbon-2); cursor: progress; }
+.reserva-nota { color: var(--gris); font-size: var(--t-nota); margin-top: -8px; }
 
 .listo { align-content: center; gap: 28px; }
 .listo:focus { outline: none; }

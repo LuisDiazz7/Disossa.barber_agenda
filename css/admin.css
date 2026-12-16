@@ -83,8 +83,9 @@
 .reserva-hora span { display: block; margin-top: 8px; font-weight: 500; }
 .reserva-item[data-estado=confirmada] .reserva-hora { background: var(--hueso); color: var(--negro); }
 .reserva-item[data-estado=realizada] .reserva-hora { background: var(--rojo-3); color: var(--hueso); }
-.reserva-item[data-estado=cancelada] .reserva-hora { background: var(--carbon-2); color: var(--hueso); }
-.reserva-item[data-estado=cancelada] .reserva-hora b { text-decoration: line-through; }
+.reserva-item:is([data-estado=cancelada], [data-estado=rechazada], [data-estado=vencida]) .reserva-hora { background: var(--carbon-2); color: var(--hueso); }
+.reserva-item:is([data-estado=cancelada], [data-estado=rechazada], [data-estado=vencida]) .reserva-hora b { text-decoration: line-through; }
+.plazo { color: #ff9d8f; font-weight: 700; }
 .reserva-datos { padding: 16px 18px; min-width: 0; overflow-wrap: anywhere; }
 .reserva-datos h4 { font-size: var(--t-guia); line-height: 1.2; }
 .reserva-datos p { margin-top: 4px; }

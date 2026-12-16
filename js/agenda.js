@@ -35,9 +35,10 @@
   const NS = 'http://www.w3.org/2000/svg';
   const puntas = [];
   (function dibujar() {
-    for (let i = 0; i < 12; i++) {
-      const a = (i * 30 - 90) * Math.PI / 180;
-      const pt = (r, g) => `${(Math.cos(a + g) * r).toFixed(1)} ${(Math.sin(a + g) * r).toFixed(1)}`;
+    const N = todas.length, k = 12 / N; // con más horas, las puntas se hacen más delgadas
+    for (let i = 0; i < N; i++) {
+      const a = (i * 360 / N - 90) * Math.PI / 180;
+      const pt = (r, g) => `${(Math.cos(a + g * k) * r).toFixed(1)} ${(Math.sin(a + g * k) * r).toFixed(1)}`;
       const largo = i % 3 === 0 ? 168 : 158;
       const p = document.createElementNS(NS, 'path');
       // Punta con la base ancha y la espalda curva, como en el dibujo del logo.
@@ -45,10 +46,9 @@
       p.setAttribute('class', 'punta');
       p.style.setProperty('--n', i);
       puntas.push(p);
-      // La misma punta es las 10 o las 22, según el día.
+      // Partiendo arriba y en el sentido del reloj: 10:00, 11:00 ... 23:00.
       p.addEventListener('click', () => {
-        const h = horasLibres(estado.fecha, estado.ocupadas).find((x) => x % 12 === i);
-        if (h !== undefined) elegirHora(h);
+        if (horasLibres(estado.fecha, estado.ocupadas).includes(todas[i])) elegirHora(todas[i]);
       });
       svg.append(p);
     }
@@ -116,7 +116,8 @@
     let fallo = false;
     try { ocupadas = await datos.horasOcupadas(fecha); } catch (e) { fallo = true; }
     if (turno !== estado.consulta) return; // ya tocaron otro día
-    estado.ocupadas = fallo ? todas : ocupadas;
+    const mia = estado.cambio && estado.ficha.fecha === fecha ? estado.ficha.hora : null;
+    estado.ocupadas = fallo ? todas : ocupadas.filter((h) => h !== mia);
     estado.hora = horasLibres(fecha, estado.ocupadas).includes(antes) ? antes : null;
     pintarHoras();
     if (fallo) error('hora', 'No pudimos cargar las horas. Revisa tu conexión y toca el día otra vez.');
@@ -137,8 +138,8 @@
 
   function pintarEsfera(libres = horasLibres(estado.fecha, estado.ocupadas)) {
     puntas.forEach((p, i) => {
-      p.classList.toggle('libre', libres.some((h) => h % 12 === i));
-      p.classList.toggle('elegida', estado.hora !== null && estado.hora % 12 === i);
+      p.classList.toggle('libre', libres.includes(todas[i]));
+      p.classList.toggle('elegida', estado.hora === todas[i]);
     });
     const hay = estado.hora !== null;
     $('esfera-hora').textContent = hay ? hhmm(estado.hora) : 'Elige';
@@ -189,7 +190,7 @@
     // La hora pudo vencer mientras la persona escribía sus datos.
     if (estado.hora !== null && !horasLibres(estado.fecha, estado.ocupadas).includes(estado.hora)) { estado.hora = null; pintarHoras(); }
     if (estado.hora === null) { error('hora', 'Elige una hora para seguir.'); foco = $('horas').querySelector('input:not(:disabled)') || $('dias').querySelector('input:checked') || $('mes-antes'); }
-    Object.keys(reglas).forEach((c) => {
+    if (!estado.cambio) Object.keys(reglas).forEach((c) => {
       const m = reglas[c]($(c).value);
       error(c, m);
       if (m && !foco) foco = $(c);
@@ -197,9 +198,9 @@
     if (foco) { foco.focus(); return; }
 
     const boton = form.querySelector('[type=submit]');
-    boton.disabled = true; boton.textContent = 'Agendando…';
+    boton.disabled = true; boton.textContent = 'Enviando…';
     error('envio', '');
-    window.DisossaCarga.mostrar('Agendando');
+    window.DisossaCarga.mostrar('Enviando');
     const r = {
       fecha: estado.fecha, hora: estado.hora,
       nombre: $('nombre').value.trim(),
@@ -208,17 +209,27 @@
       direccion: $('direccion').value.trim()
     };
     try {
-      mostrarListo(r, await datos.crearReserva(r));
+      const f = estado.cambio ? await datos.cambiar(estado.cambio, r.fecha, r.hora) : await datos.solicitar(r);
+      datos.avisar();
+      mostrarFicha(f);
     } catch (e) {
-      error('envio', e.horaTomada
-        ? 'Alguien acaba de tomar esa hora. Elige otra, tus datos siguen aquí.'
-        : 'No pudimos agendar. Tus datos siguen aquí: inténtalo de nuevo.');
+      error('envio', MOTIVOS[e.motivo] || 'No pudimos enviar tu solicitud. Tus datos siguen aquí: inténtalo de nuevo.');
       elegirDia(estado.fecha); // por si otra persona tomó la hora
     } finally {
-      boton.disabled = false; boton.textContent = 'Agendar';
+      boton.disabled = false; boton.textContent = textoBoton();
       window.DisossaCarga.ocultar();
     }
   });
+
+  const MOTIVOS = {
+    hora_tomada: 'Alguien acaba de pedir esa hora. Elige otra, tus datos siguen aquí.',
+    muy_pronto: `Las horas se piden con al menos ${cfg.horasDeAnticipacion} horas de anticipación. Elige otra.`,
+    muy_lejos: 'Ese día todavía no se puede agendar. Elige otro.',
+    fuera_de_horario: 'Esa hora no está disponible. Elige otra.',
+    ya_no_se_puede: `Ya no se puede cambiar ni cancelar: faltan menos de ${cfg.horasDeAnticipacion} horas. Escríbeme por WhatsApp.`,
+    no_encontrada: 'No encontramos tu hora. Agenda de nuevo.'
+  };
+  const textoBoton = () => estado.cambio ? 'Enviar cambio' : 'Enviar solicitud';
 
   /* ---------- calendario del cliente ---------- */
   const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -247,20 +258,16 @@
     n.textContent = `${iphone ? 'Se abre la cita en tu iPhone: toca Agregar.' : 'Se abre la cita en Google Calendar: toca Guardar.'} Tu comprobante sigue aquí cuando vuelvas.`;
   }
 
-  /* ---------- comprobante ---------- */
-  // Queda guardado en esta pestaña: si la persona sale al calendario y vuelve, no pierde nada.
-  const MEMORIA = 'disossa-comprobante';
-  function recordar(r) {
-    try { sessionStorage.setItem(MEMORIA, JSON.stringify(r)); } catch (e) { /* sin memoria, la página funciona igual */ }
-  }
-  function recordado() {
-    try {
-      const r = JSON.parse(sessionStorage.getItem(MEMORIA));
-      return r && r.fecha >= ahora().fecha ? r : null;
-    } catch (e) { return null; }
-  }
-  // Solo puede haber una reserva por día y hora: con eso basta para identificarla.
+  /* ---------- la hora del cliente ---------- */
+  // El enlace privado queda en este celular: al volver a la página, ve en qué va su hora.
+  const MEMORIA = 'disossa-reserva';
+  const guardarToken = (t) => { try { if (t) localStorage.setItem(MEMORIA, t); else localStorage.removeItem(MEMORIA); } catch (e) { /* sin memoria funciona igual */ } };
+  const leerToken = () => { try { return localStorage.getItem(MEMORIA); } catch (e) { return null; } };
+
+  // Solo puede haber una reserva activa por día y hora: con eso basta para identificarla.
   const codigo = (r) => `${r.fecha.slice(2).replace(/-/g, '')}-${String(r.hora).padStart(2, '0')}`;
+  const ACTIVAS = ['pendiente', 'confirmada'];
+  const NOMBRE_ESTADO = { pendiente: 'Esperando confirmación', confirmada: 'Confirmada', realizada: 'Hecha', cancelada: 'Cancelada', rechazada: 'No disponible', vencida: 'No disponible' };
 
   let imagen = null;
   $('guardar-comprobante').addEventListener('click', async () => {
@@ -275,60 +282,108 @@
     a.click();
   });
 
-  function mostrarListo(r, respuesta) {
+  function mostrarFicha(f) {
+    estado.ficha = f; estado.cambio = null;
+    guardarToken(f.token);
+    if (new URLSearchParams(location.search).get('c') !== f.token) history.replaceState(null, '', `?c=${f.token}`);
     const wsp = cfg.whatsapp.replace(/\D/g, '');
-    const cuando = `${diaLargo(r.fecha)} a las ${hhmm(r.hora)}`;
-    if (respuesta.guardada) {
-      $('listo-titulo').textContent = 'Tu hora está lista';
-      $('listo-texto').textContent = `Nos vemos el ${cuando}.`;
-    } else if (wsp) {
-      $('listo-titulo').textContent = 'Falta un paso';
-      $('listo-texto').textContent = 'Envía el mensaje por WhatsApp y te confirmo la hora por ahí.';
-    } else {
-      $('listo-titulo').textContent = 'Página en prueba';
-      $('listo-texto').textContent = 'Así se verá tu reserva. Por ahora no se guarda ni se envía a nadie.';
-    }
-    // Con la reserva guardada, volver al formulario crea otra: no cambia la anterior.
-    $('cambiar').textContent = respuesta.guardada ? 'Agendar otra hora' : 'Cambiar la hora';
-    prepararCalendario(r, respuesta.guardada);
+    const cuando = `${diaLargo(f.fecha)} a las ${hhmm(f.hora)}`;
+    const activa = ACTIVAS.includes(f.estado);
+    const [titulo, texto] = {
+      pendiente: ['Solicitud enviada', `Pediste el ${cuando}. Te llegará un correo a ${f.correo} cuando la confirme. Si no puedo a esa hora, también te aviso por correo.`],
+      confirmada: ['Tu hora está confirmada', `Nos vemos el ${cuando}.`],
+      rechazada: ['No puedo a esa hora', `Lo siento, no puedo el ${cuando}. Elige otra hora y te respondo pronto.`],
+      vencida: ['No puedo a esa hora', `Lo siento, no puedo el ${cuando}. Elige otra hora y te respondo pronto.`],
+      cancelada: ['Hora cancelada', `Tu corte del ${cuando} quedó cancelado.`],
+      realizada: ['Corte hecho', 'Gracias por preferir Disossa.']
+    }[f.estado];
+    $('listo-titulo').textContent = titulo;
+    $('listo-texto').textContent = texto;
+    error('aviso', '');
+
+    prepararCalendario(f, f.estado === 'confirmada');
     const b = $('listo-whatsapp');
-    b.hidden = !wsp;
-    if (wsp) b.href = `https://wa.me/${wsp}?text=${encodeURIComponent(`Hola Disossa, soy ${r.nombre}. ${respuesta.guardada ? `Agendé un corte a domicilio para el ${cuando}. Reserva ${codigo(r)}.` : `Quiero un corte a domicilio el ${cuando}.`} Dirección: ${r.direccion}`)}`;
+    b.hidden = !wsp || !activa;
+    if (!b.hidden) b.href = `https://wa.me/${wsp}?text=${encodeURIComponent(`Hola Disossa, soy ${f.nombre}. ${f.estado === 'confirmada' ? 'Tengo hora confirmada' : 'Te envié una solicitud'} para un corte a domicilio el ${cuando}. Reserva ${codigo(f)}. Dirección: ${f.direccion}`)}`;
+
+    $('mi-cambiar').hidden = $('mi-cancelar').hidden = !f.puede_cambiar;
+    $('mi-plazo').hidden = !activa || f.puede_cambiar;
+    $('mi-plazo').textContent = `Faltan menos de ${cfg.horasDeAnticipacion} horas: ya no se puede cambiar ni cancelar por aquí. Si pasa algo, escríbeme por WhatsApp.`;
+    $('cambiar').textContent = activa ? 'Agendar otra hora' : 'Elegir otra hora';
 
     const filas = [
-      ['Día', mayus(diaLargo(r.fecha))], ['Hora', hhmm(r.hora)], ['Duración', `${cfg.duracionMinutos} minutos`], ['Nombre', r.nombre],
-      ['Teléfono', r.telefono.replace(/(\d)(\d{4})(\d{4})/, '$1 $2 $3')], ['Correo', r.correo], ['Dirección', r.direccion],
-      ['Precio', `$${cfg.precio.toLocaleString('es-CL')}`]
+      ['Estado', NOMBRE_ESTADO[f.estado]], ['Día', mayus(diaLargo(f.fecha))], ['Hora', hhmm(f.hora)], ['Duración', `${cfg.duracionMinutos} minutos`],
+      ['Nombre', f.nombre], ['Teléfono', (f.telefono || '').replace(/(\d)(\d{4})(\d{4})/, '$1 $2 $3')], ['Correo', f.correo || ''],
+      ['Dirección', f.direccion || ''], ['Precio', `$${cfg.precio.toLocaleString('es-CL')}`]
     ];
-    $('comprobante-titulo').textContent = respuesta.guardada ? 'Comprobante' : 'Tu solicitud';
-    $('comprobante-codigo').textContent = respuesta.guardada ? `Reserva ${codigo(r)}` : 'Todavía sin confirmar';
+    $('comprobante-titulo').textContent = f.estado === 'confirmada' ? 'Comprobante' : 'Solicitud';
+    $('comprobante-codigo').textContent = `Reserva ${codigo(f)}`;
     $('listo-detalle').replaceChildren(...filas.map(([k, v]) => {
       const d = document.createElement('div'), t = document.createElement('dt'), x = document.createElement('dd');
       t.textContent = k; x.textContent = v; d.append(t, x); return d;
     }));
-    $('guardar-comprobante').hidden = !respuesta.guardada;
-    if (respuesta.guardada) {
-      recordar(r);
-      $('guardar-comprobante').textContent = 'Guardar comprobante';
+    $('listo').dataset.estado = f.estado;
+    $('guardar-comprobante').hidden = !activa;
+    if (activa) {
+      $('guardar-comprobante').textContent = f.estado === 'confirmada' ? 'Guardar comprobante' : 'Guardar solicitud';
       // Se dibuja antes del toque: el iPhone solo deja compartir si la imagen ya está lista.
-      imagen = window.DisossaComprobante(codigo(r), filas).then((png) => png && { png, codigo: codigo(r) }).catch(() => null);
+      imagen = window.DisossaComprobante(codigo(f), filas).then((png) => png && { png, codigo: codigo(f) }).catch(() => null);
     }
     form.hidden = true; $('listo').hidden = false; $('listo').focus({ preventScroll: true });
     $('listo').scrollIntoView({ block: 'start' });
   }
 
-  $('cambiar').addEventListener('click', () => {
-    recordar(null);
+  function abrirFormulario(cambio, alAbrir) {
+    estado.cambio = cambio ? estado.ficha.token : null;
+    form.querySelector('.datos').hidden = !!cambio;
+    $('no-cambiar').hidden = !cambio;
+    $('reserva-titulo').textContent = cambio ? 'Elige tu nueva hora' : '¿Qué día?';
+    form.querySelector('[type=submit]').textContent = textoBoton();
+    error('envio', '');
     $('listo').hidden = true; form.hidden = false;
-    estado.mes = mesDe(estado.fecha); pintarMes();
-    elegirDia(estado.fecha);
-    $('dias').querySelector('input:checked').focus();
+    if (cambio) {
+      estado.fecha = estado.ficha.fecha; estado.mes = mesDe(estado.fecha);
+      estado.hora = estado.ficha.hora;
+      pintarMes(); elegirDia(estado.fecha);
+    } else iniciarDias();
+    if (alAbrir) return;
+    form.scrollIntoView({ block: 'start' });
+    ($('dias').querySelector('input:checked') || $('mes-antes')).focus({ preventScroll: true });
+  }
+
+  $('cambiar').addEventListener('click', () => {
+    guardarToken(null);
+    history.replaceState(null, '', location.pathname);
+    estado.ficha = null;
+    abrirFormulario(false);
+  });
+  $('mi-cambiar').addEventListener('click', () => abrirFormulario(true));
+  $('no-cambiar').addEventListener('click', () => mostrarFicha(estado.ficha));
+  $('mi-cancelar').addEventListener('click', async () => {
+    const f = estado.ficha;
+    if (!confirm(`¿Cancelar tu hora del ${diaLargo(f.fecha)} a las ${hhmm(f.hora)}? Quedará libre para otra persona.`)) return;
+    window.DisossaCarga.mostrar('Cancelando');
+    try {
+      mostrarFicha(await datos.cancelar(f.token));
+      datos.avisar();
+    } catch (e) {
+      error('aviso', MOTIVOS[e.motivo] || 'No pudimos cancelar. Revisa tu conexión e inténtalo de nuevo.');
+    } finally { window.DisossaCarga.ocultar(); }
   });
 
-  const previo = recordado();
-  if (previo) {
-    Object.assign(estado, { fecha: previo.fecha, hora: previo.hora, mes: mesDe(previo.fecha) });
-    pintarEsfera([]);
-    mostrarListo(previo, { guardada: true });
-  } else iniciarDias();
+  // Al abrir: el enlace del correo (?c=...) o la última hora pedida en este celular.
+  (async function empezar() {
+    try { sessionStorage.removeItem('disossa-comprobante'); } catch (e) { /* la versión anterior lo usaba */ }
+    const desdeEnlace = new URLSearchParams(location.search).get('c');
+    const token = desdeEnlace || leerToken();
+    if (token && /^[0-9a-f-]{36}$/i.test(token)) {
+      window.DisossaCarga.mostrar('Cargando');
+      try {
+        const f = await datos.ver(token);
+        if (f && (desdeEnlace || f.fecha >= ahora().fecha)) { mostrarFicha(f); return; }
+        guardarToken(null);
+      } catch (e) { /* sin conexión: se muestra el formulario */ } finally { window.DisossaCarga.ocultar(); }
+    }
+    abrirFormulario(false, true);
+  })();
 })();

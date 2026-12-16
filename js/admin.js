@@ -3,7 +3,8 @@
   const bd = window.supabase.createClient(cfg.supabase.url, cfg.supabase.clave);
   const $ = (id) => document.getElementById(id);
   const DURACION = cfg.duracionMinutos;
-  const CAMPOS = 'id,fecha,hora,nombre,telefono,correo,direccion,estado';
+  const CAMPOS = 'id,fecha,hora,nombre,telefono,correo,direccion,estado,responder_antes';
+  const LIBERADAS = ['cancelada', 'rechazada', 'vencida'];
   const ACTIVAS = ['pendiente', 'confirmada'];
 
   /* ---------- fechas: textos 'AAAA-MM-DD', en la hora del barbero ---------- */
@@ -46,7 +47,7 @@
   };
   function nombreEstado(r) {
     if (ACTIVAS.includes(r.estado) && yaPaso(r)) return 'Falta marcar';
-    return { pendiente: 'Por confirmar', confirmada: 'Confirmado', realizada: 'Hecho', cancelada: 'Cancelado' }[r.estado];
+    return { pendiente: 'Por confirmar', confirmada: 'Confirmado', realizada: 'Hecho', cancelada: 'Cancelado', rechazada: 'Rechazado', vencida: 'Sin respuesta' }[r.estado];
   }
 
   function mostrar(id) {
@@ -80,6 +81,18 @@
       return;
     }
     mostrar('reservas');
+    // Desde el correo llega ?r=AAMMDD-HH: abre esa solicitud para aceptarla o rechazarla.
+    const pedida = /^(\d{2})(\d{2})(\d{2})-(\d{2})$/.exec(new URLSearchParams(location.search).get('r') || '');
+    if (pedida) {
+      history.replaceState(null, '', location.pathname);
+      const fecha = `20${pedida[1]}-${pedida[2]}-${pedida[3]}`, hora = Number(pedida[4]);
+      v.dia = fecha; v.mes = inicioMes(fecha); v.ubicado = false;
+      pintar();
+      await cargar();
+      const r = v.filas.find((x) => x.fecha === fecha && x.hora === hora);
+      if (r) abrirFicha(r); else aviso('error-lista', 'Esa solicitud ya no está activa: el cliente la cambió o la canceló.');
+      return;
+    }
     pintar();
     cargar();
   }
@@ -120,7 +133,7 @@
     const desde = [mesDesde, dias[0]].sort()[0];
     const hasta = [sumar(mesDesde, 41), dias[dias.length - 1]].sort()[1];
     const [a, b] = await Promise.all([
-      bd.from('reservas').select(CAMPOS).gte('fecha', desde).lte('fecha', hasta).neq('estado', 'cancelada').order('fecha').order('hora'),
+      bd.from('reservas').select(CAMPOS).gte('fecha', desde).lte('fecha', hasta).not('estado', 'in', `(${LIBERADAS})`).order('fecha').order('hora'),
       bd.from('reservas').select(CAMPOS).gte('fecha', inicioMes(hoy())).order('fecha').order('hora')
     ]);
     if (turno !== v.consulta) return; // ya pidieron otra cosa
@@ -136,7 +149,7 @@
     return {
       hechos: v.resumen.filter((r) => r.estado === 'realizada' && r.fecha < sig).reverse(),
       agendados: v.resumen.filter((r) => ACTIVAS.includes(r.estado)),
-      cancelados: v.resumen.filter((r) => r.estado === 'cancelada' && r.fecha < sig).reverse()
+      cancelados: v.resumen.filter((r) => LIBERADAS.includes(r.estado) && r.fecha < sig).reverse()
     };
   }
 
@@ -255,7 +268,7 @@
       const h = crear('div', '', 'reserva-hora');
       h.append(crear('b', hhmm(r.hora)), crear('span', nombreEstado(r)));
       const d = crear('div', '', 'reserva-datos');
-      d.append(crear('h4', r.nombre), ...datos(r), acciones(r));
+      d.append(crear('h4', r.nombre), ...plazo(r), ...datos(r), acciones(r));
       a.append(h, d);
       todo.push(a);
     });
@@ -265,12 +278,17 @@
   const datos = (r) => [r.direccion, r.telefono && r.telefono.replace(/(\d)(\d{4})(\d{4})/, '$1 $2 $3'), r.correo]
     .filter(Boolean).map((t) => crear('p', t));
 
+  // Hasta cuándo puedes aceptar una solicitud antes de que se le avise al cliente que no puedes.
+  const plazo = (r) => r.estado === 'pendiente' && r.responder_antes && !yaPaso(r)
+    ? [crear('p', `Responde antes del ${new Intl.DateTimeFormat('es-CL', { timeZone: cfg.zonaHoraria, weekday: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(r.responder_antes)).replace(',', '')}`, 'plazo')]
+    : [];
+
   /* ---------- ficha y acciones ---------- */
   function abrirFicha(r) {
     $('ficha-cuerpo').replaceChildren(
       crear('h2', r.nombre, 'titular'),
       crear('p', `${diaLargo(r.fecha)}, ${tramo(r.hora)}`, 'cuando'),
-      crear('p', nombreEstado(r)), ...datos(r), acciones(r)
+      crear('p', nombreEstado(r)), ...plazo(r), ...datos(r), acciones(r)
     );
     $('ficha').showModal();
   }
@@ -290,7 +308,7 @@
     };
     const activa = ACTIVAS.includes(r.estado);
     const paso = yaPaso(r);
-    if (r.estado === 'pendiente' && !paso) boton('Confirmar', 'confirmada', 'principal');
+    if (r.estado === 'pendiente' && !paso) { boton('Aceptar', 'confirmada', 'principal'); boton('Rechazar', 'rechazada'); }
     if (activa && r.fecha <= hoy()) boton('Ya lo corté', 'realizada', r.estado === 'confirmada' || paso ? 'principal' : '');
     if (activa && r.telefono) {
       const msj = `Hola ${r.nombre}, soy Disossa. Te escribo por tu corte del ${diaLargo(r.fecha).toLowerCase()} a las ${hhmm(r.hora)}.`;
@@ -298,14 +316,16 @@
     }
     if (activa && r.direccion) enlace('Mapa', `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.direccion)}`);
     if (r.estado === 'realizada') boton('Aún no lo hago', 'confirmada');
-    if (r.estado !== 'cancelada') boton(r.estado === 'realizada' ? 'Anular' : 'Cancelar', 'cancelada');
+    if (r.estado === 'confirmada' || r.estado === 'realizada' || (r.estado === 'pendiente' && paso)) boton(r.estado === 'realizada' ? 'Anular' : 'Cancelar', 'cancelada');
     return caja;
   }
 
   async function cambiar(r, estado, caja) {
+    const correo = r.correo ? ' Le llegará un correo avisándole.' : '';
+    if (estado === 'rechazada' && !confirm(`¿Rechazar la solicitud de ${r.nombre}? La hora quedará libre.${r.correo ? ' Le llegará un correo diciendo que no puedes a esa hora.' : ''}`)) return;
     if (estado === 'cancelada' && !confirm(r.estado === 'realizada'
       ? `¿Anular el corte de ${r.nombre}? Ya no contará entre los hechos.`
-      : `¿Cancelar la hora de ${r.nombre}? La hora quedará libre para otra persona.`)) return;
+      : `¿Cancelar la hora de ${r.nombre}? La hora quedará libre para otra persona.${correo}`)) return;
     const botones = caja.querySelectorAll('button');
     botones.forEach((b) => { b.disabled = true; });
     const { data, error } = await bd.from('reservas').update({ estado }).eq('id', r.id).select('id');
@@ -315,11 +335,13 @@
       aviso('error-lista', 'No pudimos guardar el cambio. Inténtalo de nuevo.');
       return;
     }
+    // Los correos al cliente salen ahora; si falla, salen solos en unos minutos.
+    if (location.protocol === 'https:') fetch('/api/avisos', { method: 'POST', keepalive: true }).catch(() => {});
     cargar();
   }
 
   /* ---------- registrar ---------- */
-  for (let h = 8; h <= 22; h++) {
+  for (let h = 8; h <= 23; h++) {
     const o = crear('option', tramo(h));
     o.value = h;
     $('n-hora').append(o);
@@ -329,7 +351,7 @@
     $('form-nuevo').reset();
     const n = ahora();
     const f = fecha || n.fecha;
-    const h = hora ?? Math.min(22, Math.max(8, Math.floor(n.hora)));
+    const h = hora ?? Math.min(23, Math.max(8, Math.floor(n.hora)));
     $('n-fecha').value = f;
     $('n-hora').value = h;
     $(!fecha || f < n.fecha || (f === n.fecha && h <= n.hora) ? 'tipo-hecho' : 'tipo-agendar').checked = true;

@@ -23,19 +23,30 @@
       return (await r.json()).map((x) => x.hora);
     },
 
-    // reserva: { fecha, hora, nombre, telefono, direccion }
-    async crearReserva(reserva) {
-      try {
-        await pedir('reservas', {
-          method: 'POST',
-          headers: { Prefer: 'return=minimal' },
-          body: JSON.stringify(reserva)
-        });
-      } catch (e) {
-        e.horaTomada = e.codigo === '23505'; // la base no acepta dos reservas a la misma hora
-        throw e;
-      }
-      return { guardada: true };
+    // Las solicitudes pasan por funciones de la base, que revisan el horario y el plazo de 3 horas.
+    // Cada una devuelve la ficha: { token, fecha, hora, nombre, ..., estado, puede_cambiar }
+    async solicitar(r) {
+      return rpc('solicitar_hora', { p_fecha: r.fecha, p_hora: r.hora, p_nombre: r.nombre, p_telefono: r.telefono, p_correo: r.correo, p_direccion: r.direccion });
+    },
+    async ver(token) { return rpc('ver_solicitud', { p_token: token }); },
+    async cambiar(token, fecha, hora) { return rpc('cambiar_solicitud', { p_token: token, p_fecha: fecha, p_hora: hora }); },
+    async cancelar(token) { return rpc('cancelar_solicitud', { p_token: token }); },
+
+    // Pide que salgan los correos ahora. Si falla, igual salen en los próximos minutos.
+    avisar() {
+      if (location.protocol !== 'https:') return;
+      fetch('/api/avisos', { method: 'POST', keepalive: true }).catch(() => {});
     }
   };
+
+  async function rpc(nombre, cuerpo) {
+    try {
+      const r = await pedir(`rpc/${nombre}`, { method: 'POST', body: JSON.stringify(cuerpo) });
+      return await r.json();
+    } catch (e) {
+      // Motivos que la página sabe explicar: hora_tomada, muy_pronto, fuera_de_horario, ya_no_se_puede, no_encontrada
+      e.motivo = e.codigo === '23505' ? 'hora_tomada' : e.codigo === 'P0001' ? e.message : '';
+      throw e;
+    }
+  }
 })();

@@ -45,12 +45,12 @@
             <span id="esfera-dia">una hora</span>
           </div>
         </div>
-        <p class="reloj-nota" data-aparece>Cada punta es una hora, como en un reloj. Toca la que te acomode.</p>
+        <p class="reloj-nota" data-aparece>Cada punta es una hora: arriba las 10:00 y, siguiendo el reloj, hasta las 23:00. Toca la que te acomode.</p>
       </div>
 
       <form class="pieza reserva" id="reserva" novalidate>
         <fieldset>
-          <legend>¿Qué día?</legend>
+          <legend id="reserva-titulo">¿Qué día?</legend>
           <div class="calendario-cabeza">
             <button type="button" id="mes-antes" aria-label="Mes anterior">‹</button>
             <p id="mes-titulo" aria-live="polite"></p>
@@ -90,8 +90,10 @@
         </fieldset>
         <div class="reserva-cierre">
           <p><strong>$8.000</strong> <span id="resumen">Corte a domicilio</span></p>
-          <button class="boton" type="submit">Agendar</button>
+          <button class="boton" type="submit">Enviar solicitud</button>
         </div>
+        <p class="reserva-nota">Te confirmo la hora por correo. Puedes cambiarla o cancelarla hasta 3 horas antes.</p>
+        <button class="enlace" type="button" id="no-cambiar" hidden>No cambiar mi hora</button>
         <p class="error" id="error-envio" role="alert" hidden></p>
       </form>
 
@@ -114,9 +116,13 @@
           <button class="boton boton-suave" type="button" id="guardar-comprobante">Guardar comprobante</button>
         </div>
         <p class="listo-nota" id="listo-nota" hidden></p>
+        <p class="listo-nota" id="mi-plazo" hidden></p>
+        <p class="error" id="error-aviso" role="alert" hidden></p>
         <div class="listo-acciones">
           <a class="enlace" id="listo-otro" hidden></a>
-          <button class="enlace" type="button" id="cambiar">Cambiar la hora</button>
+          <button class="enlace" type="button" id="mi-cambiar" hidden>Cambiar día u hora</button>
+          <button class="enlace" type="button" id="mi-cancelar" hidden>Cancelar mi hora</button>
+          <button class="enlace" type="button" id="cambiar">Agendar otra hora</button>
         </div>
       </div>
     </section>
